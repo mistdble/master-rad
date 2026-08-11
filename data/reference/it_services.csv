@@ -1,0 +1,39 @@
+service_id,service_name,service_category,sla_hours
+HW-001,Racunar se ne pali,hardware_fault,8
+HW-002,Crn ekran na monitoru,hardware_fault,8
+HW-003,Stampac ne stampa,hardware_fault,24
+HW-004,Tastatura ne reaguje,hardware_fault,24
+HW-005,Mis ne radi,hardware_fault,24
+HW-006,Disk pun ili neispravan,hardware_fault,8
+HW-007,Baterija laptopa se ne puni,hardware_fault,48
+HW-008,Skener ne prepoznaje dokument,hardware_fault,24
+HW-009,Barkod citac ne ocitava,hardware_fault,8
+HW-010,Racunar se sam gasi,hardware_fault,8
+HW-011,Prenosni racunar se pregreva,hardware_fault,48
+HW-012,Zamena projektora u sali,hardware_fault,48
+SW-001,Aplikacija puca pri pokretanju,software_issue,8
+SW-002,Izvestaj se ne generise,software_issue,24
+SW-003,Excel datoteka se ne otvara,software_issue,24
+SW-004,Greska pri cuvanju dokumenta,software_issue,24
+SW-005,Instalacija novog programa,software_issue,72
+SW-006,Azuriranje verzije aplikacije,software_issue,72
+SW-007,Licenca istekla,software_issue,24
+SW-008,Sinhronizacija podataka ne radi,software_issue,8
+SW-009,Program radi vrlo sporo,software_issue,24
+SW-010,Postavke se ne cuvaju,software_issue,48
+AC-001,Zahtev za novi korisnicki nalog,access_request,72
+AC-002,Resetovanje lozinke,access_request,4
+AC-003,Pristup deljenom folderu,access_request,24
+AC-004,Dodela prava u poslovnom sistemu,access_request,48
+AC-005,Pristup VPN vezi,access_request,24
+AC-006,Ukidanje naloga zaposlenom,access_request,24
+AC-007,Prosirenje ovlascenja u aplikaciji,access_request,48
+AC-008,Pristup elektronskoj posti sa telefona,access_request,48
+NW-001,Nema veze sa internetom,network,4
+NW-002,Bezicna mreza se prekida,network,8
+NW-003,Server nije dostupan,network,4
+NW-004,Deljeni folder nedostupan,network,8
+NW-005,Sporo ucitavanje mrezne aplikacije,network,24
+NW-006,Mrezni stampac nedostupan,network,8
+NW-007,Telefonska centrala ne radi,network,4
+NW-008,Pristupna tacka u pogonu ne radi,network,8

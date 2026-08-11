@@ -177,6 +177,12 @@ class ToolSpec(BaseModel):
     key: str | None = None  # ime činjenice čija vrednost je ključ
     key_column: str | None = None  # kolona tabele koja se poredi sa ključem
 
+    # Činjenica koja nosi identifikator pronađenog zapisa. Evaluacija je koristi
+    # da bi slobodno napisan naziv poredila preko šifre umesto doslovno.
+    # Bez nje bi ime tog polja moralo biti ukucano u kodu za merenje, čime bi se
+    # jezgro vezalo za jedan domen — na čemu je drugi domen i pao pri prenosu.
+    id_fact: str | None = None
+
     produces: list[str] = Field(min_length=1)
     derived: list[DerivedFact] = Field(default_factory=list)
 
@@ -193,6 +199,10 @@ class ToolSpec(BaseModel):
         if self.score_fact and self.score_fact not in self.produces:
             raise ValueError(
                 f"alat '{self.name}': 'score_fact' mora biti naveden i u 'produces'"
+            )
+        if self.id_fact and self.id_fact not in self.produces:
+            raise ValueError(
+                f"alat '{self.name}': 'id_fact' mora biti naveden i u 'produces'"
             )
         for d in self.derived:
             if d.name not in self.produces:
@@ -380,6 +390,15 @@ class DomainConfig(BaseModel):
         for t in self.tools:
             facts |= set(t.produces)
         return facts
+
+    def reference_lookup(self) -> ToolSpec | None:
+        """Alat koji slobodan tekst razrešava u zapis referentnih podataka.
+
+        Evaluacija ga koristi da bi znala koje polje nosi naziv traženog i koja
+        činjenica nosi njegovu šifru — bez toga bi ta imena morala biti ukucana
+        u kodu za merenje.
+        """
+        return next((t for t in self.tools if t.match == "fuzzy" and t.id_fact), None)
 
     def priority_index(self, value: str) -> int:
         """Redni broj prioriteta u uređenoj listi.

@@ -1,4 +1,4 @@
-"""Generisanje tekstova zahteva iz specifikacija — korak 3 i 4 metodologije.
+﻿"""Generisanje tekstova zahteva iz specifikacija — korak 3 i 4 metodologije.
 
 Ulaz su specifikacije koje je proizveo `generate_dataset.py`: činjenice i
 **već izračunate tačne oznake**. Ovde jezički model dobija jedini zadatak koji
@@ -130,7 +130,7 @@ def ocisti(tekst: str) -> str:
     return tekst.replace("\\n", "\n").replace("\\t", " ").strip()
 
 
-def proveri_cinjenice(tekst: str, spec: RequestSpec) -> list[str]:
+def proveri_cinjenice(tekst: str, spec: RequestSpec, profil: DatasetProfile) -> list[str]:
     """Vraća imena činjenica koje nisu pronađene u generisanom tekstu.
 
     **Proverava se tekst pre primene šuma.** Šum namerno kvari oznake
@@ -145,19 +145,21 @@ def proveri_cinjenice(tekst: str, spec: RequestSpec) -> list[str]:
     normalizovan = normalizuj(tekst)
     nedostaju: list[str] = []
 
-    kolicina = spec.visible_facts.get("quantity")
-    if kolicina is not None:
-        kao_ceo = int(kolicina) if float(kolicina) == int(kolicina) else None
-        obrasci = [str(kolicina)]
+    ime_broja = profil.verify_number_field
+    broj = spec.visible_facts.get(ime_broja) if ime_broja else None
+    if broj is not None:
+        kao_ceo = int(broj) if float(broj) == int(broj) else None
+        obrasci = [str(broj)]
         if kao_ceo is not None:
             obrasci.append(str(kao_ceo))
             obrasci.extend(BROJEVI_RECIMA.get(kao_ceo, ()))
         if not any(re.search(rf"\b{re.escape(o)}\b", normalizovan) for o in obrasci):
-            nedostaju.append("quantity")
+            nedostaju.append(ime_broja)
 
-    oprema = spec.visible_facts.get("equipment")
-    if oprema and normalizuj(str(oprema)) not in normalizovan:
-        nedostaju.append("equipment")
+    ime_teksta = profil.verify_text_field
+    oznaka = spec.visible_facts.get(ime_teksta) if ime_teksta else None
+    if oznaka and normalizuj(str(oznaka)) not in normalizovan:
+        nedostaju.append(ime_teksta)
 
     return nedostaju
 
@@ -213,7 +215,7 @@ def main() -> None:
 
     def napravi(spec: RequestSpec) -> DatasetExample:
         sirov, napomena = _generisi(spec)
-        nedostaju = proveri_cinjenice(sirov, spec) if sirov else ["sve"]
+        nedostaju = proveri_cinjenice(sirov, spec, profil) if sirov else ["sve"]
 
         # Jedan ponovni pokušaj sa izričitom napomenom. Izostavljena činjenica
         # znači da tačna oznaka više ne odgovara tekstu, pa takav primer ne sme
@@ -224,7 +226,7 @@ def main() -> None:
                 "\n\nVAZNO: prethodni pokusaj je izostavio ove obavezne podatke: "
                 f"{', '.join(nedostaju)}. Obavezno ih ukljuci u tekst.",
             )
-            nedostaju = proveri_cinjenice(sirov, spec) if sirov else ["sve"]
+            nedostaju = proveri_cinjenice(sirov, spec, profil) if sirov else ["sve"]
 
         if nedostaju:
             napomena = (napomena + " | " if napomena else "") + (

@@ -1,0 +1,29 @@
+asset_id,asset_type,asset_criticality,asset_site
+SRV-001,server,critical,Serverska sala
+SRV-002,server,critical,Serverska sala
+SRV-010,server,high,Serverska sala
+PLC-101,kontroler,critical,Pogon L1
+PLC-201,kontroler,critical,Pogon L2
+SCD-001,SCADA stanica,critical,Komandna soba
+SCD-002,SCADA stanica,high,Komandna soba
+PC-0101,racunar,high,Proizvodnja
+PC-0102,racunar,standard,Proizvodnja
+PC-0205,racunar,standard,Nabavka
+PC-0206,racunar,standard,Nabavka
+PC-0310,racunar,high,Racunovodstvo
+PC-0311,racunar,standard,Racunovodstvo
+PC-0412,racunar,standard,Kadrovska
+PC-0421,racunar,standard,Kancelarija 204
+NB-0501,laptop,standard,Prodaja
+NB-0502,laptop,high,Uprava
+NB-0503,laptop,standard,Prodaja
+PRN-0601,stampac,standard,Kancelarija 204
+PRN-0602,stampac,high,Otprema
+PRN-0603,stampac,standard,Kadrovska
+SCN-0701,skener,standard,Arhiva
+BCR-0801,barkod citac,high,Magacin
+BCR-0802,barkod citac,high,Otprema
+SWT-0901,mrezni svic,critical,Serverska sala
+SWT-0902,mrezni svic,high,Pogon L1
+APN-1001,pristupna tacka,standard,Kancelarije
+APN-1002,pristupna tacka,high,Pogon L2

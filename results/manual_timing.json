@@ -1,0 +1,422 @@
+{
+  "measured_on": "2026-08-11T17:59:04",
+  "domain": "industrial_procurement",
+  "dataset": "data/synthetic/procurement_v1.0.0.jsonl",
+  "split": "test",
+  "seed": 7,
+  "n": 25,
+  "seconds": {
+    "mean": 52.72,
+    "median": 38.22,
+    "min": 21.17,
+    "max": 153.76
+  },
+  "human_accuracy": {
+    "category": 0.84,
+    "priority": 0.24,
+    "department": 0.4
+  },
+  "records": [
+    {
+      "request_id": "req_0101",
+      "seconds": 147.0,
+      "answers": {
+        "item": "kuglicni lezaj",
+        "quantity": "9",
+        "category": "spare_part",
+        "priority": "medium",
+        "department": ""
+      },
+      "correct": {
+        "category": true,
+        "priority": false,
+        "department": false
+      }
+    },
+    {
+      "request_id": "req_0045",
+      "seconds": 51.07,
+      "answers": {
+        "item": "ispitivanje zavarenih spojeva",
+        "quantity": "",
+        "category": "service",
+        "priority": "low",
+        "department": ""
+      },
+      "correct": {
+        "category": true,
+        "priority": false,
+        "department": false
+      }
+    },
+    {
+      "request_id": "req_0124",
+      "seconds": 44.21,
+      "answers": {
+        "item": "kuglicni lezaj",
+        "quantity": "14",
+        "category": "spare_part",
+        "priority": "critical",
+        "department": "production"
+      },
+      "correct": {
+        "category": true,
+        "priority": false,
+        "department": false
+      }
+    },
+    {
+      "request_id": "req_0201",
+      "seconds": 49.71,
+      "answers": {
+        "item": "simering elring",
+        "quantity": "2",
+        "category": "spare_part",
+        "priority": "high",
+        "department": "production"
+      },
+      "correct": {
+        "category": true,
+        "priority": true,
+        "department": false
+      }
+    },
+    {
+      "request_id": "req_0015",
+      "seconds": 38.22,
+      "answers": {
+        "item": "pvc granulat",
+        "quantity": "140 kg",
+        "category": "raw_material",
+        "priority": "high",
+        "department": "warehouse"
+      },
+      "correct": {
+        "category": true,
+        "priority": true,
+        "department": false
+      }
+    },
+    {
+      "request_id": "req_0022",
+      "seconds": 70.25,
+      "answers": {
+        "item": "kuglicni lezaj Timken",
+        "quantity": "5 kom",
+        "category": "spare_part",
+        "priority": "high",
+        "department": "maintenance"
+      },
+      "correct": {
+        "category": true,
+        "priority": false,
+        "department": false
+      }
+    },
+    {
+      "request_id": "req_0265",
+      "seconds": 95.09,
+      "answers": {
+        "item": "zica mig",
+        "quantity": "166 kg",
+        "category": "raw_material",
+        "priority": "high",
+        "department": ""
+      },
+      "correct": {
+        "category": false,
+        "priority": false,
+        "department": false
+      }
+    },
+    {
+      "request_id": "req_0168",
+      "seconds": 60.04,
+      "answers": {
+        "item": "automatski osigurac c16 ABB",
+        "quantity": "4 komada",
+        "category": "spare_part",
+        "priority": "high",
+        "department": "procurement"
+      },
+      "correct": {
+        "category": true,
+        "priority": false,
+        "department": true
+      }
+    },
+    {
+      "request_id": "req_0028",
+      "seconds": 31.41,
+      "answers": {
+        "item": "sprej za lance",
+        "quantity": "59 l",
+        "category": "consumable",
+        "priority": "critical",
+        "department": "maintenance"
+      },
+      "correct": {
+        "category": true,
+        "priority": false,
+        "department": false
+      }
+    },
+    {
+      "request_id": "req_0115",
+      "seconds": 153.76,
+      "answers": {
+        "item": "ispitivanje zavarenih spojeva",
+        "quantity": "",
+        "category": "service",
+        "priority": "high",
+        "department": "maintenance"
+      },
+      "correct": {
+        "category": true,
+        "priority": true,
+        "department": true
+      }
+    },
+    {
+      "request_id": "req_0180",
+      "seconds": 32.18,
+      "answers": {
+        "item": "filter donaldson",
+        "quantity": "11",
+        "category": "spare_part",
+        "priority": "medium",
+        "department": "warehouse"
+      },
+      "correct": {
+        "category": false,
+        "priority": false,
+        "department": true
+      }
+    },
+    {
+      "request_id": "req_0018",
+      "seconds": 35.59,
+      "answers": {
+        "item": "pregled dizalice",
+        "quantity": "1",
+        "category": "service",
+        "priority": "high",
+        "department": "maintenance"
+      },
+      "correct": {
+        "category": true,
+        "priority": false,
+        "department": true
+      }
+    },
+    {
+      "request_id": "req_0160",
+      "seconds": 54.83,
+      "answers": {
+        "item": "filter ulje mann",
+        "quantity": "7",
+        "category": "consumable",
+        "priority": "medium",
+        "department": "warehouse"
+      },
+      "correct": {
+        "category": true,
+        "priority": false,
+        "department": true
+      }
+    },
+    {
+      "request_id": "req_0063",
+      "seconds": 98.43,
+      "answers": {
+        "item": "lezaj kuglicni",
+        "quantity": "14",
+        "category": "spare_part",
+        "priority": "medium",
+        "department": "warehouse"
+      },
+      "correct": {
+        "category": true,
+        "priority": false,
+        "department": true
+      }
+    },
+    {
+      "request_id": "req_0012",
+      "seconds": 26.47,
+      "answers": {
+        "item": "filter man ulja",
+        "quantity": "19",
+        "category": "consumable",
+        "priority": "high",
+        "department": "warehouse"
+      },
+      "correct": {
+        "category": true,
+        "priority": false,
+        "department": false
+      }
+    },
+    {
+      "request_id": "req_0026",
+      "seconds": 44.02,
+      "answers": {
+        "item": "kuglicni lezaj",
+        "quantity": "6",
+        "category": "spare_part",
+        "priority": "medium",
+        "department": "production"
+      },
+      "correct": {
+        "category": true,
+        "priority": true,
+        "department": false
+      }
+    },
+    {
+      "request_id": "req_0136",
+      "seconds": 34.39,
+      "answers": {
+        "item": "automatski osigurac c16",
+        "quantity": "1",
+        "category": "spare_part",
+        "priority": "medium",
+        "department": "procurement"
+      },
+      "correct": {
+        "category": true,
+        "priority": true,
+        "department": true
+      }
+    },
+    {
+      "request_id": "req_0132",
+      "seconds": 29.77,
+      "answers": {
+        "item": "kuglicni lezaj",
+        "quantity": "1",
+        "category": "spare_part",
+        "priority": "medium",
+        "department": ""
+      },
+      "correct": {
+        "category": true,
+        "priority": false,
+        "department": false
+      }
+    },
+    {
+      "request_id": "req_0021",
+      "seconds": 32.06,
+      "answers": {
+        "item": "nerdjajuci lim",
+        "quantity": "67 kg",
+        "category": "raw_material",
+        "priority": "medium",
+        "department": "production"
+      },
+      "correct": {
+        "category": true,
+        "priority": false,
+        "department": true
+      }
+    },
+    {
+      "request_id": "req_0070",
+      "seconds": 32.85,
+      "answers": {
+        "item": "nitro razredjivac",
+        "quantity": "462 kg",
+        "category": "consumable",
+        "priority": "low",
+        "department": "production"
+      },
+      "correct": {
+        "category": false,
+        "priority": false,
+        "department": false
+      }
+    },
+    {
+      "request_id": "req_0027",
+      "seconds": 38.29,
+      "answers": {
+        "item": "ispitivanje zavarenih spojeva",
+        "quantity": "",
+        "category": "service",
+        "priority": "medium",
+        "department": "maintenance"
+      },
+      "correct": {
+        "category": true,
+        "priority": true,
+        "department": true
+      }
+    },
+    {
+      "request_id": "req_0172",
+      "seconds": 36.81,
+      "answers": {
+        "item": "simering elring",
+        "quantity": "11 kom",
+        "category": "spare_part",
+        "priority": "critical",
+        "department": "procurement"
+      },
+      "correct": {
+        "category": true,
+        "priority": false,
+        "department": true
+      }
+    },
+    {
+      "request_id": "req_0133",
+      "seconds": 21.17,
+      "answers": {
+        "item": "razredjivac",
+        "quantity": "422",
+        "category": "consumable",
+        "priority": "low",
+        "department": ""
+      },
+      "correct": {
+        "category": false,
+        "priority": false,
+        "department": false
+      }
+    },
+    {
+      "request_id": "req_0019",
+      "seconds": 28.89,
+      "answers": {
+        "item": "kuglicni lezaj",
+        "quantity": "1",
+        "category": "spare_part",
+        "priority": "high",
+        "department": "production"
+      },
+      "correct": {
+        "category": true,
+        "priority": false,
+        "department": false
+      }
+    },
+    {
+      "request_id": "req_0266",
+      "seconds": 31.61,
+      "answers": {
+        "item": "kontaktor schneider",
+        "quantity": "1",
+        "category": "spare_part",
+        "priority": "medium",
+        "department": "procurement"
+      },
+      "correct": {
+        "category": true,
+        "priority": false,
+        "department": false
+      }
+    }
+  ],
+  "limitations": "Mali uzorak, jedan izvodjac koji poznaje domen, obrada u namenskom alatu bez prebacivanja izmedju ekrana poslovnog sistema. Vrednost ulazi u analizu osetljivosti, ne kao tacan podatak."
+}

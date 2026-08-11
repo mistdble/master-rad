@@ -69,11 +69,11 @@ def resolve_reference_id(config: DomainConfig, tekst: Any) -> str | None:
     """
     if not tekst:
         return None
-    alat = next((t for t in config.tools if t.match == "fuzzy"), None)
+    alat = config.reference_lookup()
     if alat is None:
         return None
     red, _ = best_match(alat, config.base_dir, str(tekst))
-    return red.get("catalog_id") if red else None
+    return red.get(alat.id_fact) if red else None
 
 
 def _f1_skupova(predvidjeni: Iterable[str], tacni: Iterable[str]) -> float:
@@ -136,12 +136,19 @@ def score_item(
     config: DomainConfig,
     rezultat: ProcessingResult,
     tacno: GroundTruth,
-    *,
-    item_field: str = "item",
-    reference_id_key: str = "catalog_id",
 ) -> ItemScore:
-    """Poredi jedan rezultat obrade sa tačnim odgovorom."""
+    """Poredi jedan rezultat obrade sa tačnim odgovorom.
+
+    Koje polje nosi naziv traženog i koja činjenica njegovu šifru **čita se iz
+    konfiguracije**, a ne pretpostavlja. Ranije su ta imena bila ukucana prema
+    primarnom domenu; drugi domen ih zove drugačije, pa se opis problema poredio
+    doslovno umesto preko šifre i nijedan primer nije mogao biti potpuno tačan.
+    """
     prioriteti = config.enums.priorities
+
+    alat = config.reference_lookup()
+    item_field = alat.query_field if alat else None
+    reference_id_key = alat.id_fact if alat else None
 
     kategorija_ok = rezultat.classification.category == tacno.category
     sluzba_ok = rezultat.routing.value == tacno.department
@@ -155,21 +162,25 @@ def score_item(
     # -- polja ---------------------------------------------------------------
     po_polju: dict[str, bool] = {}
     for spec in config.fields:
-        if spec.name == item_field:
+        if item_field and spec.name == item_field:
             continue
         po_polju[spec.name] = compare_value(
             rezultat.extraction.fields.get(spec.name), tacno.fields.get(spec.name)
         )
 
-    predvidjena_sifra = rezultat.enrichment.data.get(reference_id_key) or resolve_reference_id(
-        config, rezultat.extraction.fields.get(item_field)
-    )
-    tacna_sifra = tacno.fields.get(reference_id_key)
-    artikal_sifra_ok = predvidjena_sifra == tacna_sifra
-    artikal_tekst_ok = compare_value(
-        rezultat.extraction.fields.get(item_field), tacno.fields.get(item_field)
-    )
-    po_polju[item_field] = artikal_sifra_ok
+    if item_field and reference_id_key:
+        predvidjena_sifra = rezultat.enrichment.data.get(reference_id_key) or resolve_reference_id(
+            config, rezultat.extraction.fields.get(item_field)
+        )
+        tacna_sifra = tacno.fields.get(reference_id_key)
+        artikal_sifra_ok = predvidjena_sifra == tacna_sifra
+        artikal_tekst_ok = compare_value(
+            rezultat.extraction.fields.get(item_field), tacno.fields.get(item_field)
+        )
+        po_polju[item_field] = artikal_sifra_ok
+    else:
+        # Domen bez pretrage referentnih podataka: nema šifre da se poredi.
+        artikal_sifra_ok = artikal_tekst_ok = False
 
     tacnost_izdvajanja = sum(po_polju.values()) / len(po_polju) if po_polju else 0.0
 

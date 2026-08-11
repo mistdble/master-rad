@@ -1,0 +1,39 @@
+{
+  "dataset": "it_support",
+  "version": "1.0.0",
+  "domain": "it_support",
+  "seed": 42,
+  "generated_on": "2026-08-11",
+  "generator": "scripts/generate_dataset_it.py",
+  "stage": "specs",
+  "total": 80,
+  "by_category": {
+    "access_request": 16,
+    "hardware_fault": 28,
+    "network": 16,
+    "software_issue": 20
+  },
+  "by_priority": {
+    "critical": 16,
+    "high": 8,
+    "low": 25,
+    "medium": 31
+  },
+  "by_department": {
+    "field_support": 28,
+    "it_helpdesk": 20,
+    "network_ops": 16,
+    "security": 16
+  },
+  "incomplete": 20,
+  "requires_review": 29,
+  "case_flags": {
+    "ambiguous_category": 6,
+    "critical_asset": 12,
+    "issue_not_in_catalog": 8,
+    "missing_asset": 1,
+    "missing_users": 19,
+    "urgency_conflict": 12
+  },
+  "note": "Oznake izracunate pravilima domena PRE generisanja teksta."
+}

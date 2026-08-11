@@ -1,0 +1,23 @@
+{
+  "dataset": "it_support",
+  "version": "1.0.0",
+  "domain": "it_support",
+  "stage": "texts",
+  "generated_on": "2026-08-11",
+  "generator_model": "gpt-4o-mini",
+  "generation_prompt": "generation_v1",
+  "seed_base": 42,
+  "n": 80,
+  "words": {
+    "min": 9,
+    "median": 25,
+    "max": 71
+  },
+  "needs_attention": 3,
+  "needs_attention_ids": [
+    "req_0043",
+    "req_0044",
+    "req_0073"
+  ],
+  "note": "Generator nije video kategoriju, prioritet ni sluzbu. Oznake su izracunate pravilima pre generisanja teksta."
+}

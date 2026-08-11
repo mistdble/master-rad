@@ -85,6 +85,12 @@ class DatasetProfile(BaseModel):
     # oznaka problematičnog slučaja -> dodatno uputstvo generatoru
     case_hints: dict[str, str] = Field(default_factory=dict)
 
+    # Polja koja se posle generisanja proveravaju: da li su činjenice zaista
+    # završile u tekstu. Imenuju se ovde jer se razlikuju od domena do domena —
+    # u kodu bi vezala proveru za jedan domen.
+    verify_number_field: str | None = None
+    verify_text_field: str | None = None
+
     @model_validator(mode="after")
     def _raspodele_su_smislene(self) -> DatasetProfile:
         for ime, raspodela in (

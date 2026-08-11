@@ -1,0 +1,105 @@
+# ===========================================================================
+# PROFIL GENERISANJA — drugi domen (IT podrška)
+#
+# Manji obim od primarnog: svrha ovog skupa nije da izmeri sistem po treci put,
+# nego da pokaze da isti sistem radi na drugoj vrsti zahteva. Zato 80 primera.
+# ===========================================================================
+
+dataset: it_support
+version: 1.0.0
+domain: it_support
+size: 80
+dev_ratio: 0.0        # nema podesavanja na ovom domenu — sistem se prenosi zamrznut
+seed: 42
+
+category_distribution:
+  hardware_fault:  0.35
+  software_issue:  0.25
+  network:         0.20
+  access_request:  0.20
+
+length_distribution:
+  short:  0.30
+  medium: 0.50
+  long:   0.20
+
+incomplete_ratio: 0.25
+
+styles:
+  - id: note
+    weight: 0.30
+    instruction: kratka poruka helpdesku, bez pozdrava
+  - id: formal
+    weight: 0.15
+    instruction: formalna prijava, pune recenice, obracanje sa Vi
+  - id: chat
+    weight: 0.25
+    instruction: poruka sa telefona, vrlo kratko
+  - id: verbal
+    weight: 0.15
+    instruction: zapisana usmena prijava, razgovorno, sa postapalicama
+  - id: email
+    weight: 0.15
+    instruction: mejl sa uvodom i objasnjenjem konteksta
+
+noise_operations:
+  no_diacritics: 0.40
+  lowercase:     0.25
+  typo:          0.25
+  merged_code:   0.15
+  mail_wrapper:  0.15
+
+verify_number_field: affected_users
+verify_text_field: asset
+
+length_hints:
+  short:  do 15 reci, samo najnuznije
+  medium: 20 do 40 reci
+  long:   preko 60 reci, sa objasnjenjem konteksta
+
+fact_hints:
+  urgency_text:
+    none:
+      - nemoj uopste pominjati hitnost
+      - ne pisi nista o tome kada treba resiti
+      - o roku ne pisi nista
+    soon:
+      - naznaci da smeta ali da moze da saceka
+      - reci da nije goruce
+      - napomeni da bi bilo dobro resiti tokom nedelje
+    urgent:
+      - daj do znanja da ometa rad, svojim recima
+      - naglasi da usporava posao i da treba brzo
+      - napisi da se tesko radi ovako
+    immediate:
+      - napisi da se uopste ne moze raditi
+      - daj do znanja da je sve stalo i da se ceka
+      - naglasi ostro da je potrebno smesta
+
+case_hints:
+  issue_not_in_catalog: >
+    Opisi problem svojim recima, kao neko ko ne zna kako se to strucno zove.
+  ambiguous_category: >
+    Napisi tako da se ne vidi jasno da li je u pitanju kvar uredjaja ili
+    problem sa programom.
+
+hard_cases:
+  - id: urgency_conflict
+    count: 12
+    description: >
+      Prijava zvuci hitno, ali problem pogadja jednog coveka pa je po politici
+      nizak prioritet. Ista zamka kao u primarnom domenu, na drugim cinjenicama.
+
+  - id: critical_asset
+    count: 12
+    description: >
+      Kvar na uredjaju kriticne vaznosti — jedina kombinacija koja daje najvisi
+      prioritet. Ubacuje se ciljano, inace bi klasa bila premala za merenje.
+
+  - id: issue_not_in_catalog
+    count: 8
+    description: Problem opisan tako da ga katalog usluga ne prepoznaje.
+
+  - id: ambiguous_category
+    count: 6
+    description: Prijava se moze procitati i kao kvar uredjaja i kao problem sa programom.

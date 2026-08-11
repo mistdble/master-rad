@@ -28,6 +28,12 @@ OPSTE_RECI = {
     "soon",
     "urgent",
     "immediate",
+    # Dodato pri uvođenju drugog domena: te reči su tamo imena službi, ali su
+    # istovremeno uobičajeni programerski pojmovi. Modul `security.py` bavi se
+    # čišćenjem ulaza i nema veze sa istoimenom službom — to je poklapanje
+    # imena, ne curenje domena.
+    "security",
+    "network",
 }
 
 # Domenski pojmovi na srpskom koji nikako ne smeju biti u jezgru.

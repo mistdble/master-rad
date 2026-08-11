@@ -1,0 +1,24 @@
+{
+  "version": "1.0.0",
+  "seed": 42,
+  "generated_on": "2026-08-11",
+  "generator": "scripts/generate_reference_data_it.py",
+  "counts": {
+    "services": 38,
+    "assets": 28,
+    "status": 38
+  },
+  "by_category": {
+    "hardware_fault": 12,
+    "software_issue": 10,
+    "access_request": 8,
+    "network": 8
+  },
+  "by_criticality": {
+    "critical": 6,
+    "high": 10,
+    "standard": 12
+  },
+  "known_outages": 3,
+  "note": "Svi podaci su sinteticki."
+}

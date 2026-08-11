@@ -218,6 +218,51 @@ ponovo i to se navodi u radu. Selektivno prepravljanje pojedinačnih rezultata n
 
 ---
 
+## 7.1 Prenos na drugi domen — izmereno
+
+Drugi domen (IT podrška, 80 zahteva) uveden je nad **zamrznutim sistemom**, bez
+ijednog podešavanja na njemu. Rezultat prenosa:
+
+| Šta | Mera |
+|-----|------|
+| Sloj obrade zahteva — modeli, pravila, validacija, alati, confidence, sva tri sistema, LLM sloj | **0 izmenjenih linija** |
+| Rečnik konfiguracije i sloj merenja | 97 linija |
+| IT-specifičnih pojmova dodatih u `src/` | **0** |
+| Domenska konfiguracija | 242 linije YAML |
+| Profil generisanja skupa | 105 linija YAML |
+
+Onih 97 linija zaslužuje objašnjenje, jer bi bez njega tvrdnja bila naduvana.
+**Nijedna nije dodala domensku logiku** — sve su uklonile pretpostavku koja je
+do tada bila ukucana prema primarnom domenu:
+
+- `metrics.py` je imao ukucana imena `item` i `catalog_id`. U drugom domenu se
+  ta polja zovu `issue` i `service_id`, pa se opis problema poredio doslovno
+  umesto preko šifre i **nijedan primer nije mogao biti potpuno tačan**. Ta
+  imena se sada čitaju iz konfiguracije alata (`query_field`, `id_fact`).
+- `dataset.py` je dobio dve deklaracije za polja koja se posle generisanja
+  proveravaju u tekstu, iz istog razloga.
+
+Ovo je nalaz, ne neuspeh: drugi domen je urađen upravo zato da otkrije ovakve
+pretpostavke, i otkrio je jednu koju nijedan test na primarnom domenu nije
+mogao da vidi. Posle ispravke, rezultati primarnog domena su **nepromenjeni**
+(tačna odluka 0.900), što potvrđuje da je izmena uklonila pretpostavku a nije
+pomerila merenje.
+
+### Rezultati po domenima (agentski sistem)
+
+| | nabavka (n=240) | IT podrška (n=80) |
+|---|---|---|
+| Kategorija | 0.992 | 0.975 |
+| Prioritet | 0.912 | 0.800 |
+| Služba | 0.979 | 0.975 |
+| Prioritet — macro F1 | 0.906 | 0.770 |
+| Izdvajanje (micro) | 0.855 | 0.754 |
+| **Tačna odluka** | **0.900** | **0.787** |
+
+Pad na drugom domenu je očekivan i ima objašnjenje: sistem tamo nije podešavan,
+skup je manji, a katalog usluga je grublji od šifarnika artikala. Bitno je da
+red veličine ostaje isti i da nijedan cilj ne propada.
+
 ## 8. Figure (samo one koje nose informaciju)
 
 | # | Figura | Nosi | Status |

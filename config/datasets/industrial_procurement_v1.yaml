@@ -1,4 +1,4 @@
-# ===========================================================================
+﻿# ===========================================================================
 # PROFIL GENERISANJA DATASETA — primarni domen
 #
 # Opisuje ŠTA se generiše. Kako se generiše je u src/reqproc/dataset.py i
@@ -67,6 +67,10 @@ noise_operations:
 # ova uputstva. Da ih vidi, upisao bi ih u tekst i zadatak bi se sveo na
 # prepoznavanje kljucnih reci (docs/03, sekcija 2.2).
 # ---------------------------------------------------------------------------
+# Polja koja se posle generisanja proveravaju u tekstu.
+verify_number_field: quantity
+verify_text_field: equipment
+
 length_hints:
   short:  do 15 reci, samo najnuznije
   medium: 20 do 40 reci

@@ -106,6 +106,7 @@ tools:
     match_column: catalog_name # kolona kataloga sa kojom se upit poredi
     min_score: 0.55
     score_fact: reference_match_score
+    id_fact: catalog_id
     produces:
       - catalog_id
       - catalog_name

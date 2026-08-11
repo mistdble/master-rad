@@ -1,0 +1,242 @@
+﻿# ===========================================================================
+# DRUGI DOMEN — prijave kvarova i zahtevi IT podrške
+#
+# Postoji da bi tvrdnja o generičnosti bila proverena, a ne samo izrečena.
+# Sve što je ovde napisano je konfiguracija; programski kod u src/reqproc nije
+# izmenjen nijednom linijom da bi ovaj domen radio.
+#
+# Domen je namerno biran tako da bude što različitiji od primarnog: nema
+# šifarnika artikala ni zaliha, količina je zamenjena brojem pogođenih
+# korisnika, a prioritet zavisi od kritičnosti uređaja i postojanja poznatog
+# ispada — dakle sasvim druge činjenice, ali isti mehanizam.
+# ===========================================================================
+
+domain: it_support
+version: 1.0.0
+language: sr
+description: >
+  Prijave kvarova i zahtevi upućeni službi IT podrške u proizvodnom preduzeću.
+
+max_input_chars: 4000
+
+enums:
+  categories:
+    - hardware_fault    # kvar uređaja
+    - software_issue    # problem sa programom
+    - access_request    # zahtev za pristup ili nalog
+    - network           # mreža i povezanost
+
+  priorities: [low, medium, high, critical]
+
+  departments:
+    - it_helpdesk       # prva linija podrške
+    - field_support     # izlazak na teren
+    - network_ops       # mrežne operacije
+    - security          # bezbednost i pristupi
+
+fields:
+  - name: issue
+    type: string
+    required: true
+    description: Opis problema ili tražene usluge, prepisan iz prijave.
+
+  - name: affected_users
+    type: number
+    required: true
+    min: 1
+    description: Broj korisnika koje problem pogađa.
+
+  - name: asset
+    type: string
+    required: false
+    required_when:
+      category: [hardware_fault]
+    description: >
+      Inventarska oznaka uređaja (npr. PC-0421). Obavezno kod kvara uređaja,
+      jer od kritičnosti uređaja zavisi prioritet.
+
+  - name: location
+    type: string
+    required: false
+    description: Kancelarija, pogon ili lokacija na kojoj se problem javlja.
+
+  - name: needed_by
+    type: date
+    required: false
+    description: Rok do kog je rešenje potrebno, ako je naveden.
+
+  - name: urgency_text
+    type: enum
+    values: [none, soon, urgent, immediate]
+    required: false
+    description: >
+      Hitnost ONAKO KAKO JE IZRAŽENA U PRIJAVI. Nije poslovni prioritet.
+      immediate = ne može se raditi, stalo je; urgent = ometa rad, traži se
+      ubrzano; soon = smeta ali se može čekati; none = hitnost nije pomenuta.
+
+tools:
+  - name: find_service_item
+    source: data/reference/it_services.csv
+    match: fuzzy
+    query_field: issue
+    match_column: service_name
+    min_score: 0.55
+    score_fact: reference_match_score
+    id_fact: service_id
+    produces:
+      - service_id
+      - service_name
+      - service_category
+      - sla_hours
+      - reference_match_score
+
+  - name: check_asset
+    source: data/reference/it_assets.csv
+    match: exact
+    key: asset
+    key_column: asset_id
+    produces:
+      - asset_criticality
+      - asset_type
+      - asset_site
+
+  - name: check_service_health
+    source: data/reference/it_service_status.csv
+    match: exact
+    key: service_id
+    key_column: service_id
+    produces:
+      - known_outage
+      - impacted_users
+      - mass_incident      # pogađa veći broj korisnika
+    derived:
+      - {name: mass_incident, left: affected_users, op: gte, value: 10}
+
+# ---------------------------------------------------------------------------
+# Prioritet — objektivne činjenice pre formulacije prijave
+# ---------------------------------------------------------------------------
+priority_rules:
+  default: medium
+  rules:
+    # --- kvar uređaja: odlučuje kritičnost uređaja -------------------------
+    - id: HW-1
+      when: {category: hardware_fault, asset_criticality: critical}
+      then: critical
+    - id: HW-2
+      when: {category: hardware_fault, asset_criticality: high}
+      then: high
+    - id: HW-3
+      when: {category: hardware_fault, asset_criticality: standard}
+      then: medium
+    - id: HW-4
+      when: {category: hardware_fault}
+      then: medium
+      description: Uređaj nije prepoznat — srednji prioritet do provere.
+
+    # --- mreža: poznat ispad je najteži slučaj ------------------------------
+    - id: NW-1
+      when: {category: network, known_outage: true}
+      then: critical
+    - id: NW-2
+      when: {category: network, known_outage: false, mass_incident: true}
+      then: high
+    - id: NW-3
+      when: {category: network, known_outage: false}
+      then: medium
+    - id: NW-4
+      when: {category: network}
+      then: medium
+
+    # --- program: broj pogođenih korisnika ----------------------------------
+    - id: SW-1
+      when: {category: software_issue, mass_incident: true}
+      then: high
+    - id: SW-2
+      when: {category: software_issue, mass_incident: false}
+      then: low
+      description: >
+        Problem koji pogađa pojedinca je nizak prioritet bez obzira na to
+        koliko je prijava napisana hitno. Namerna tačka razmimoilaženja između
+        tona prijave i politike.
+    - id: SW-3
+      when: {category: software_issue}
+      then: medium
+
+    # --- pristupi ------------------------------------------------------------
+    - id: AC-1
+      when: {category: access_request, urgency_text: immediate}
+      then: medium
+    - id: AC-2
+      when: {category: access_request}
+      then: low
+
+routing_rules:
+  default: it_helpdesk
+  rules:
+    - id: RT-1
+      when: {category: hardware_fault}
+      then: field_support
+    - id: RT-2
+      when: {category: network}
+      then: network_ops
+    - id: RT-3
+      when: {category: access_request}
+      then: security
+
+classification_policy:
+  category_fact: service_category
+  score_fact: reference_match_score
+  min_score: 0.75
+
+review_policy:
+  confidence_threshold: 0.70
+  always_review_when:
+    - missing_required_fields
+    - unknown_category
+    - rule_conflict
+    - schema_invalid_after_retries
+    - injection_suspected
+    - tool_no_match
+
+baseline:
+  min_match_score: 0.55
+  quantity_field: affected_users
+  negation_words: [nije, ne, bez, nikako]
+
+  entity_patterns:
+    asset: "(?i)\\b([a-z]{2,3}-[0-9]{3,4})\\b"
+
+  keyword_fields:
+    urgency_text:
+      immediate: [hitno, odmah, stalo je, ne mogu da radim, stoji proizvodnja, blokirani smo]
+      urgent: [prioritetno, ubrzano, ometa rad, usporava nas]
+      soon: [uskoro, kad stignete, nije goruce]
+
+  category_keywords:
+    hardware_fault: [ne radi, pokvario, crn ekran, ne pali, stampac, monitor, tastatura,
+                     mis, disk, ventilator, baterija, kabl, uredjaj]
+    software_issue: [program, aplikacija, puca, greska, ne otvara, excel, izvestaj,
+                     licenca, azuriranje, instalacija, sistem javlja]
+    access_request: [pristup, nalog, lozinka, sifra, ovlascenje, dozvola, vpn nalog,
+                     resetovanje, novi korisnik, prava]
+    network: [mreza, internet, wifi, veza, ne mogu da se povezem, ping, server nedostupan,
+              deljeni folder, ispad]
+
+confidence_weights:
+  required_fields_present: 0.35
+  reference_match: 0.25
+  schema_valid_first_try: 0.15
+  no_rule_conflict: 0.15
+  llm_self_report: 0.10
+
+next_action_templates:
+  default: "Proslediti službi {department} na dalju obradu."
+  RT-1: "Zakazati izlazak tehničara na lokaciju {location} za uređaj {asset}."
+  RT-2: "Proveriti status mreže; prijavu preuzima {department} (rok {sla_hours} h)."
+  RT-3: "Otvoriti zahtev za dodelu prava; obavezna potvrda nadređenog."
+
+prompts:
+  extraction: config/prompts/extraction_v1.md
+  decision: config/prompts/decision_v1.md
+  reclassify: config/prompts/reclassify_v1.md
+  generation: config/prompts/generation_v1.md
