@@ -108,8 +108,42 @@ class FieldSpec(BaseModel):
         return self
 
 
+class DerivedFact(BaseModel):
+    """Činjenica izvedena poređenjem dve druge činjenice.
+
+    Postoji da bi izvođenja tipa „zaliha je ispod minimuma" ostala u
+    konfiguraciji umesto da se kao `if` naredba nasele u jezgro. Namerno
+    podržava samo poređenje dve vrednosti jednim operatorom — ništa složenije.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    name: str
+    left: str  # ime činjenice sa leve strane poređenja
+    op: str
+    right: str | None = None  # ime činjenice sa desne strane
+    value: Any = None  # ili konstanta, ako se poredi sa fiksnom vrednošću
+
+    @model_validator(mode="after")
+    def _tacno_jedna_desna_strana(self) -> DerivedFact:
+        if (self.right is None) == (self.value is None):
+            raise ValueError(
+                f"izvedena činjenica '{self.name}': navesti tačno jedno od 'right' ili 'value'"
+            )
+        if self.op not in ALLOWED_OPERATORS:
+            raise ValueError(
+                f"izvedena činjenica '{self.name}': nepodržan operator '{self.op}'; "
+                f"dozvoljeni: {sorted(ALLOWED_OPERATORS)}"
+            )
+        return self
+
+
 class ToolSpec(BaseModel):
-    """Deterministički alat nad referentnim podacima.
+    """Deterministički alat: pretraga jedne tabele referentnih podataka.
+
+    Svi alati u sistemu su ista stvar — pretraga CSV tabele, tačna ili
+    približna — pa postoji jedan generički mehanizam umesto posebnog koda po
+    alatu. Šta koji alat radi u potpunosti određuje ova specifikacija.
 
     `produces` deklariše koje činjenice alat dodaje. Zahvaljujući tome
     konfiguracija može unapred da proveri da se pravila pozivaju samo na
@@ -121,12 +155,43 @@ class ToolSpec(BaseModel):
     name: str
     source: str  # putanja do CSV fajla sa referentnim podacima
     match: Literal["exact", "fuzzy"] = "exact"
-    # Ime ekstrahovanog polja koje se koristi kao tekst upita.
+
+    # --- približna pretraga ---
+    # Ime ekstrahovanog polja koje daje tekst upita.
     # NAPOMENA: ovo polje se namerno ne zove "on" — YAML bi taj ključ protumačio
     # kao logičku vrednost True (YAML 1.1 tretira on/off/yes/no kao boolean).
     query_field: str | None = None
-    key: str | None = None  # ime činjenice koja se koristi kao ključ pretrage
+    match_column: str | None = None  # kolona tabele sa kojom se upit poredi
+    min_score: float = Field(default=0.55, ge=0.0, le=1.0)
+    score_fact: str | None = None  # činjenica u koju se upisuje ostvareni skor
+
+    # --- tačna pretraga ---
+    key: str | None = None  # ime činjenice čija vrednost je ključ
+    key_column: str | None = None  # kolona tabele koja se poredi sa ključem
+
     produces: list[str] = Field(min_length=1)
+    derived: list[DerivedFact] = Field(default_factory=list)
+
+    @model_validator(mode="after")
+    def _potpuna_specifikacija(self) -> ToolSpec:
+        if self.match == "fuzzy" and not (self.query_field and self.match_column):
+            raise ValueError(
+                f"alat '{self.name}': približna pretraga zahteva 'query_field' i 'match_column'"
+            )
+        if self.match == "exact" and not (self.key and self.key_column):
+            raise ValueError(
+                f"alat '{self.name}': tačna pretraga zahteva 'key' i 'key_column'"
+            )
+        if self.score_fact and self.score_fact not in self.produces:
+            raise ValueError(
+                f"alat '{self.name}': 'score_fact' mora biti naveden i u 'produces'"
+            )
+        for d in self.derived:
+            if d.name not in self.produces:
+                raise ValueError(
+                    f"alat '{self.name}': izvedena činjenica '{d.name}' nije u 'produces'"
+                )
+        return self
 
 
 class Rule(BaseModel):
@@ -212,6 +277,11 @@ class DomainConfig(BaseModel):
     prompts: dict[str, str] = Field(default_factory=dict)
 
     max_input_chars: int = 4000
+
+    # Koren projekta u odnosu na koji se tumače relativne putanje (izvori alata,
+    # fajlovi promptova). Ne dolazi iz YAML-a nego ga postavlja `load_domain_config`
+    # na osnovu lokacije same konfiguracije.
+    base_dir: Path | None = Field(default=None, exclude=True)
 
     # -- izvedeni pogledi ----------------------------------------------------
 
@@ -333,6 +403,13 @@ class DomainConfig(BaseModel):
                 greske.append(
                     f"alat '{t.name}'.key se poziva na nepoznatu činjenicu '{t.key}'"
                 )
+            for d in t.derived:
+                for strana, ime in (("left", d.left), ("right", d.right)):
+                    if ime is not None and ime not in cinjenice:
+                        greske.append(
+                            f"alat '{t.name}', izvedena činjenica '{d.name}'.{strana} "
+                            f"se poziva na nepoznatu činjenicu '{ime}'"
+                        )
         return greske
 
     def _proveri_tezine(self) -> list[str]:
@@ -373,6 +450,10 @@ def load_domain_config(path: str | Path) -> DomainConfig:
         raise ConfigError(f"Očekivan je YAML rečnik na najvišem nivou u {p}")
 
     try:
-        return DomainConfig.model_validate(sirovo)
+        konfiguracija = DomainConfig.model_validate(sirovo)
     except Exception as e:
         raise ConfigError(f"Neispravna konfiguracija u {p}:\n{e}") from e
+
+    # config/domains/<ime>.yaml  ->  koren projekta je dva nivoa iznad
+    konfiguracija.base_dir = p.resolve().parents[2]
+    return konfiguracija

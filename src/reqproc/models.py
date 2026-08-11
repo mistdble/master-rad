@@ -100,12 +100,24 @@ class Extraction(BaseModel):
 
 
 class ToolCallRecord(BaseModel):
-    """Zapis jednog poziva alata. Ulazi u trag izvršenja."""
+    """Zapis jednog poziva alata. Ulazi u trag izvršenja.
+
+    Tri ishoda se razlikuju jer nose različito značenje:
+
+    * ``skipped=True`` — alat nije ni pokrenut jer nedostaje ulazni podatak.
+      To je normalno (npr. podatak koji se traži samo za neke kategorije)
+      i nije greška.
+    * ``matched=False`` — alat je pokrenut ali ništa nije pronađeno.
+      Signal da traženo ne postoji u referentnim podacima.
+    * ``ok=False`` — tehnički otkaz (nedostupan izvor, neispravan format).
+    """
 
     tool: str
     arguments: dict[str, Any] = Field(default_factory=dict)
     result: Any = None
     ok: bool = True
+    skipped: bool = False
+    matched: bool = False
     error: str | None = None
     duration_ms: float = 0.0
 

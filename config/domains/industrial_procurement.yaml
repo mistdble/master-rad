@@ -92,31 +92,41 @@ fields:
 # Alati nad referentnim podacima (simulirani informacioni sistem)
 # ---------------------------------------------------------------------------
 tools:
+  # Alati se izvršavaju redom kojim su navedeni; kasniji smeju da koriste
+  # činjenice koje su raniji proizveli (npr. check_inventory koristi catalog_id).
   - name: find_catalog_item
     source: data/reference/catalog.csv
     match: fuzzy
-    query_field: item
+    query_field: item          # ekstrahovano polje koje daje tekst upita
+    match_column: catalog_name # kolona kataloga sa kojom se upit poredi
+    min_score: 0.55
+    score_fact: reference_match_score
     produces:
       - catalog_id
       - catalog_name
-      - catalog_category      # kategorija predložena katalogom
-      - reference_match_score # 0..1, koliko dobro se naziv poklopio
+      - catalog_category       # kategorija predložena katalogom
       - unit_price_rsd
+      - reference_match_score  # 0..1, koliko dobro se naziv poklopio
 
   - name: check_inventory
     source: data/reference/inventory.csv
     match: exact
     key: catalog_id
+    key_column: catalog_id
     produces:
       - stock_on_hand
       - stock_min_level
-      - stock_below_min       # stanje ispod minimalnog nivoa
-      - stock_available       # ima dovoljno na stanju za traženu količinu
+      - stock_below_min        # stanje ispod minimalnog nivoa
+      - stock_available        # ima dovoljno za traženu količinu
+    derived:
+      - {name: stock_below_min, left: stock_on_hand, op: lt, right: stock_min_level}
+      - {name: stock_available, left: stock_on_hand, op: gte, right: quantity}
 
   - name: get_equipment_info
     source: data/reference/equipment.csv
     match: exact
     key: equipment
+    key_column: equipment_id
     produces:
       - equipment_criticality
       - production_line

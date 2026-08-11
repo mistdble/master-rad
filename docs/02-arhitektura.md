@@ -41,7 +41,7 @@ nula pogodaka (osim u komentarima/docstring primerima). Ovo se uvodi kao **unit 
 | **Config Loader** | `config.py` | Učitava YAML, validira ga Pydantic modelom `DomainConfig`, otkriva greške pri startu | models |
 | **Rule Engine** | `rules.py` | Interpretira `when → then` pravila; prvo poklapanje pobeđuje; detektuje konflikte | config |
 | **Validator** | `validation.py` | Obavezna/uslovna polja, članstvo u enumu, opsezi, generisanje `ValidationIssue` | config, models |
-| **Tool Registry** | `tools/` | Deterministički alati nad CSV referentnim podacima | config |
+| **Alati** | `tools/reference_data.py` | Jedan generički mehanizam pretrage CSV tabela (tačne i približne); šta koji alat radi određuje `ToolSpec` u konfiguraciji | config, rules |
 | **LLM Provider** | `llm/` | Apstrakcija: `complete_structured(prompt, schema) -> (obj, usage)` | — |
 | **Confidence** | `confidence.py` | Kompozitni skor i odluka o human review | config, models |
 | **Systems A/B/C** | `systems/` | Tri implementacije istog `RequestProcessor` protokola | sve gore |

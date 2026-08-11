@@ -138,8 +138,41 @@ def test_uslovna_obaveznost_sa_nepostojecom_kategorijom_pada(minimalna_konfigura
 
 def test_alat_koji_se_poziva_na_nepoznato_polje_pada(minimalna_konfiguracija):
     k = copy.deepcopy(minimalna_konfiguracija)
-    k["tools"] = [{"name": "t", "source": "x.csv", "query_field": "nepostoji", "produces": ["a"]}]
+    k["tools"] = [
+        {
+            "name": "t",
+            "source": "x.csv",
+            "match": "fuzzy",
+            "query_field": "nepostoji",
+            "match_column": "c",
+            "produces": ["a"],
+        }
+    ]
     _ocekuj_gresku(k, "nepoznato polje")
+
+
+def test_nepotpuna_specifikacija_alata_pada(minimalna_konfiguracija):
+    """Približna pretraga bez kolone za poređenje nema smisla."""
+    k = copy.deepcopy(minimalna_konfiguracija)
+    k["tools"] = [
+        {"name": "t", "source": "x.csv", "match": "fuzzy", "query_field": "subject", "produces": ["a"]}
+    ]
+    _ocekuj_gresku(k, "zahteva 'query_field' i 'match_column'")
+
+
+def test_izvedena_cinjenica_van_produces_pada(minimalna_konfiguracija):
+    k = copy.deepcopy(minimalna_konfiguracija)
+    k["tools"] = [
+        {
+            "name": "t",
+            "source": "x.csv",
+            "key": "subject",
+            "key_column": "c",
+            "produces": ["a"],
+            "derived": [{"name": "b", "left": "a", "op": "lt", "value": 5}],
+        }
+    ]
+    _ocekuj_gresku(k, "nije u 'produces'")
 
 
 def test_enum_polje_bez_vrednosti_pada(minimalna_konfiguracija):

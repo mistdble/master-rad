@@ -1,0 +1,212 @@
+catalog_id,catalog_name,catalog_category,unit,unit_price_rsd
+BRG-001,Ležaj kuglični SKF 6204 2RS,spare_part,kom,3040
+BRG-002,Ležaj kuglični FAG 6204 2RS,spare_part,kom,550
+BRG-003,Ležaj kuglični NSK 6204 2RS,spare_part,kom,1560
+BRG-004,Ležaj kuglični Timken 6204 2RS,spare_part,kom,1350
+BRG-005,Ležaj kuglični NTN 6204 2RS,spare_part,kom,3430
+BRG-006,Ležaj kuglični SKF 6205 2RS,spare_part,kom,3190
+BRG-007,Ležaj kuglični FAG 6205 2RS,spare_part,kom,4060
+BRG-008,Ležaj kuglični NSK 6205 2RS,spare_part,kom,800
+BRG-009,Ležaj kuglični Timken 6205 2RS,spare_part,kom,2160
+BRG-010,Ležaj kuglični NTN 6205 2RS,spare_part,kom,570
+BRG-011,Ležaj kuglični SKF 6206 2RS,spare_part,kom,1340
+BRG-012,Ležaj kuglični FAG 6206 2RS,spare_part,kom,2500
+BRG-013,Ležaj kuglični NSK 6206 2RS,spare_part,kom,560
+BRG-014,Ležaj kuglični Timken 6206 2RS,spare_part,kom,1260
+BRG-015,Ležaj kuglični NTN 6206 2RS,spare_part,kom,3080
+BRG-016,Ležaj kuglični SKF 6208 2RS,spare_part,kom,2660
+BRG-017,Ležaj kuglični FAG 6208 2RS,spare_part,kom,1340
+BRG-018,Ležaj kuglični NSK 6208 2RS,spare_part,kom,2840
+BRG-019,Ležaj kuglični Timken 6208 2RS,spare_part,kom,3730
+BRG-020,Ležaj kuglični NTN 6208 2RS,spare_part,kom,480
+BRG-021,Ležaj kuglični SKF 6305 2RS,spare_part,kom,3710
+BRG-022,Ležaj kuglični FAG 6305 2RS,spare_part,kom,3280
+BRG-023,Ležaj kuglični NSK 6305 2RS,spare_part,kom,1830
+BRG-024,Ležaj kuglični Timken 6305 2RS,spare_part,kom,1080
+BRG-025,Ležaj kuglični NTN 6305 2RS,spare_part,kom,4330
+BRG-026,Ležaj kuglični SKF 6306 2RS,spare_part,kom,1810
+BRG-027,Ležaj kuglični FAG 6306 2RS,spare_part,kom,830
+BRG-028,Ležaj kuglični NSK 6306 2RS,spare_part,kom,840
+BRG-029,Ležaj kuglični Timken 6306 2RS,spare_part,kom,3880
+BRG-030,Ležaj kuglični NTN 6306 2RS,spare_part,kom,2900
+BRG-031,Ležaj kuglični SKF 22208 2RS,spare_part,kom,3720
+BRG-032,Ležaj kuglični FAG 22208 2RS,spare_part,kom,3410
+BRG-033,Ležaj kuglični NSK 22208 2RS,spare_part,kom,2620
+BRG-034,Ležaj kuglični Timken 22208 2RS,spare_part,kom,4390
+BRG-035,Ležaj kuglični NTN 22208 2RS,spare_part,kom,1980
+BRG-036,Ležaj kuglični SKF 22210 2RS,spare_part,kom,2690
+BRG-037,Ležaj kuglični FAG 22210 2RS,spare_part,kom,3810
+BRG-038,Ležaj kuglični NSK 22210 2RS,spare_part,kom,2960
+BRG-039,Ležaj kuglični Timken 22210 2RS,spare_part,kom,3940
+BRG-040,Ležaj kuglični NTN 22210 2RS,spare_part,kom,2790
+BRG-041,Ležaj kuglični SKF NU309 2RS,spare_part,kom,3300
+BRG-042,Ležaj kuglični FAG NU309 2RS,spare_part,kom,640
+BRG-043,Ležaj kuglični NSK NU309 2RS,spare_part,kom,1370
+BRG-044,Ležaj kuglični Timken NU309 2RS,spare_part,kom,1620
+BRG-045,Ležaj kuglični NTN NU309 2RS,spare_part,kom,770
+SEL-001,Simering Simrit 25x40x7,spare_part,kom,510
+SEL-002,Simering Elring 25x40x7,spare_part,kom,290
+SEL-003,Simering Freudenberg 25x40x7,spare_part,kom,590
+SEL-004,Simering Simrit 30x47x7,spare_part,kom,1190
+SEL-005,Simering Elring 30x47x7,spare_part,kom,730
+SEL-006,Simering Freudenberg 30x47x7,spare_part,kom,740
+SEL-007,Simering Simrit 35x52x7,spare_part,kom,470
+SEL-008,Simering Elring 35x52x7,spare_part,kom,570
+SEL-009,Simering Freudenberg 35x52x7,spare_part,kom,1690
+SEL-010,Simering Simrit 40x62x8,spare_part,kom,1210
+SEL-011,Simering Elring 40x62x8,spare_part,kom,1140
+SEL-012,Simering Freudenberg 40x62x8,spare_part,kom,410
+SEL-013,Simering Simrit 50x72x8,spare_part,kom,1340
+SEL-014,Simering Elring 50x72x8,spare_part,kom,390
+SEL-015,Simering Freudenberg 50x72x8,spare_part,kom,760
+SEL-016,Simering Simrit 60x85x10,spare_part,kom,1780
+SEL-017,Simering Elring 60x85x10,spare_part,kom,1200
+SEL-018,Simering Freudenberg 60x85x10,spare_part,kom,1060
+FLT-001,Filter Mann 10 µm,consumable,kom,3750
+FLT-002,Filter Donaldson 10 µm,consumable,kom,4480
+FLT-003,Filter Hydac 10 µm,consumable,kom,4170
+FLT-004,Filter Parker 10 µm,consumable,kom,1650
+FLT-005,Filter Mann 25 µm,consumable,kom,750
+FLT-006,Filter Donaldson 25 µm,consumable,kom,2050
+FLT-007,Filter Hydac 25 µm,consumable,kom,1830
+FLT-008,Filter Parker 25 µm,consumable,kom,1570
+FLT-009,Filter Mann 40 µm,consumable,kom,4940
+FLT-010,Filter Donaldson 40 µm,consumable,kom,4630
+FLT-011,Filter Hydac 40 µm,consumable,kom,2050
+FLT-012,Filter Parker 40 µm,consumable,kom,3620
+FLT-013,Filter Mann vazduha,consumable,kom,2420
+FLT-014,Filter Donaldson vazduha,consumable,kom,4810
+FLT-015,Filter Hydac vazduha,consumable,kom,2710
+FLT-016,Filter Parker vazduha,consumable,kom,1820
+FLT-017,Filter Mann ulja,consumable,kom,1730
+FLT-018,Filter Donaldson ulja,consumable,kom,3180
+FLT-019,Filter Hydac ulja,consumable,kom,1810
+FLT-020,Filter Parker ulja,consumable,kom,3290
+FLT-021,Filter Mann hidraulike,consumable,kom,4730
+FLT-022,Filter Donaldson hidraulike,consumable,kom,2440
+FLT-023,Filter Hydac hidraulike,consumable,kom,1610
+FLT-024,Filter Parker hidraulike,consumable,kom,5190
+LUB-001,Ulje/mazivo Shell ISO VG 32,consumable,l,2280
+LUB-002,Ulje/mazivo Mobil ISO VG 32,consumable,l,980
+LUB-003,Ulje/mazivo Fuchs ISO VG 32,consumable,l,850
+LUB-004,Ulje/mazivo Nis ISO VG 32,consumable,l,1040
+LUB-005,Ulje/mazivo Shell ISO VG 46,consumable,l,2650
+LUB-006,Ulje/mazivo Mobil ISO VG 46,consumable,l,3160
+LUB-007,Ulje/mazivo Fuchs ISO VG 46,consumable,l,2010
+LUB-008,Ulje/mazivo Nis ISO VG 46,consumable,l,900
+LUB-009,Ulje/mazivo Shell ISO VG 68,consumable,l,1880
+LUB-010,Ulje/mazivo Mobil ISO VG 68,consumable,l,3790
+LUB-011,Ulje/mazivo Fuchs ISO VG 68,consumable,l,2340
+LUB-012,Ulje/mazivo Nis ISO VG 68,consumable,l,3710
+LUB-013,Ulje/mazivo Shell mast litijumska EP2,consumable,l,3370
+LUB-014,Ulje/mazivo Mobil mast litijumska EP2,consumable,l,740
+LUB-015,Ulje/mazivo Fuchs mast litijumska EP2,consumable,l,2930
+LUB-016,Ulje/mazivo Nis mast litijumska EP2,consumable,l,2810
+LUB-017,Ulje/mazivo Shell sprej za lance,consumable,l,2360
+LUB-018,Ulje/mazivo Mobil sprej za lance,consumable,l,1530
+LUB-019,Ulje/mazivo Fuchs sprej za lance,consumable,l,2690
+LUB-020,Ulje/mazivo Nis sprej za lance,consumable,l,1050
+WLD-001,Elektrode/žica Esab E7018 2.5mm,consumable,kg,3330
+WLD-002,Elektrode/žica Lincoln E7018 2.5mm,consumable,kg,3440
+WLD-003,Elektrode/žica Jesenice E7018 2.5mm,consumable,kg,6240
+WLD-004,Elektrode/žica Esab E7018 3.25mm,consumable,kg,5800
+WLD-005,Elektrode/žica Lincoln E7018 3.25mm,consumable,kg,2370
+WLD-006,Elektrode/žica Jesenice E7018 3.25mm,consumable,kg,3700
+WLD-007,Elektrode/žica Esab E6013 2.5mm,consumable,kg,1900
+WLD-008,Elektrode/žica Lincoln E6013 2.5mm,consumable,kg,6010
+WLD-009,Elektrode/žica Jesenice E6013 2.5mm,consumable,kg,5770
+WLD-010,Elektrode/žica Esab žica MIG 0.8mm,consumable,kg,2570
+WLD-011,Elektrode/žica Lincoln žica MIG 0.8mm,consumable,kg,4480
+WLD-012,Elektrode/žica Jesenice žica MIG 0.8mm,consumable,kg,4310
+WLD-013,Elektrode/žica Esab žica MIG 1.0mm,consumable,kg,1760
+WLD-014,Elektrode/žica Lincoln žica MIG 1.0mm,consumable,kg,5170
+WLD-015,Elektrode/žica Jesenice žica MIG 1.0mm,consumable,kg,3920
+PPE-001,Zaštitna oprema Ansell rukavice nitril vel. 9,consumable,pak,7470
+PPE-002,Zaštitna oprema 3M rukavice nitril vel. 9,consumable,pak,5200
+PPE-003,Zaštitna oprema Uvex rukavice nitril vel. 9,consumable,pak,360
+PPE-004,Zaštitna oprema Portwest rukavice nitril vel. 9,consumable,pak,3320
+PPE-005,Zaštitna oprema Ansell rukavice kožne vel. 10,consumable,pak,530
+PPE-006,Zaštitna oprema 3M rukavice kožne vel. 10,consumable,pak,8850
+PPE-007,Zaštitna oprema Uvex rukavice kožne vel. 10,consumable,pak,8390
+PPE-008,Zaštitna oprema Portwest rukavice kožne vel. 10,consumable,pak,7960
+PPE-009,Zaštitna oprema Ansell naočare zaštitne,consumable,pak,3160
+PPE-010,Zaštitna oprema 3M naočare zaštitne,consumable,pak,880
+PPE-011,Zaštitna oprema Uvex naočare zaštitne,consumable,pak,8380
+PPE-012,Zaštitna oprema Portwest naočare zaštitne,consumable,pak,9010
+PPE-013,Zaštitna oprema Ansell šlem zaštitni,consumable,pak,1130
+PPE-014,Zaštitna oprema 3M šlem zaštitni,consumable,pak,4800
+PPE-015,Zaštitna oprema Uvex šlem zaštitni,consumable,pak,980
+PPE-016,Zaštitna oprema Portwest šlem zaštitni,consumable,pak,7310
+PPE-017,Zaštitna oprema Ansell antifoni,consumable,pak,7360
+PPE-018,Zaštitna oprema 3M antifoni,consumable,pak,1520
+PPE-019,Zaštitna oprema Uvex antifoni,consumable,pak,4700
+PPE-020,Zaštitna oprema Portwest antifoni,consumable,pak,5380
+PPE-021,Zaštitna oprema Ansell maska FFP2,consumable,pak,2780
+PPE-022,Zaštitna oprema 3M maska FFP2,consumable,pak,8330
+PPE-023,Zaštitna oprema Uvex maska FFP2,consumable,pak,4220
+PPE-024,Zaštitna oprema Portwest maska FFP2,consumable,pak,2290
+PPE-025,Zaštitna oprema Ansell cipele zaštitne S3 vel. 43,consumable,pak,5280
+PPE-026,Zaštitna oprema 3M cipele zaštitne S3 vel. 43,consumable,pak,7030
+PPE-027,Zaštitna oprema Uvex cipele zaštitne S3 vel. 43,consumable,pak,2190
+PPE-028,Zaštitna oprema Portwest cipele zaštitne S3 vel. 43,consumable,pak,3200
+ELC-001,Elektro Siemens kontaktor 25A,spare_part,kom,41800
+ELC-002,Elektro Schneider kontaktor 25A,spare_part,kom,27570
+ELC-003,Elektro ABB kontaktor 25A,spare_part,kom,18850
+ELC-004,Elektro Phoenix kontaktor 25A,spare_part,kom,22120
+ELC-005,Elektro Siemens kontaktor 40A,spare_part,kom,5790
+ELC-006,Elektro Schneider kontaktor 40A,spare_part,kom,10060
+ELC-007,Elektro ABB kontaktor 40A,spare_part,kom,14730
+ELC-008,Elektro Phoenix kontaktor 40A,spare_part,kom,25040
+ELC-009,Elektro Siemens automatski osigurač C16,spare_part,kom,10280
+ELC-010,Elektro Schneider automatski osigurač C16,spare_part,kom,9870
+ELC-011,Elektro ABB automatski osigurač C16,spare_part,kom,3720
+ELC-012,Elektro Phoenix automatski osigurač C16,spare_part,kom,26800
+ELC-013,Elektro Siemens relej 24VDC,spare_part,kom,10230
+ELC-014,Elektro Schneider relej 24VDC,spare_part,kom,38100
+ELC-015,Elektro ABB relej 24VDC,spare_part,kom,36220
+ELC-016,Elektro Phoenix relej 24VDC,spare_part,kom,3720
+ELC-017,Elektro Siemens napajanje 24V 5A,spare_part,kom,10610
+ELC-018,Elektro Schneider napajanje 24V 5A,spare_part,kom,28360
+ELC-019,Elektro ABB napajanje 24V 5A,spare_part,kom,9630
+ELC-020,Elektro Phoenix napajanje 24V 5A,spare_part,kom,6250
+ELC-021,Elektro Siemens senzor induktivni M12,spare_part,kom,39340
+ELC-022,Elektro Schneider senzor induktivni M12,spare_part,kom,24330
+ELC-023,Elektro ABB senzor induktivni M12,spare_part,kom,20270
+ELC-024,Elektro Phoenix senzor induktivni M12,spare_part,kom,33130
+ELC-025,Elektro Siemens frekventni regulator 2.2kW,spare_part,kom,34070
+ELC-026,Elektro Schneider frekventni regulator 2.2kW,spare_part,kom,8640
+ELC-027,Elektro ABB frekventni regulator 2.2kW,spare_part,kom,4790
+ELC-028,Elektro Phoenix frekventni regulator 2.2kW,spare_part,kom,18560
+PNE-001,Pneumatika Festo cilindar 32x100,spare_part,kom,11700
+PNE-002,Pneumatika SMC cilindar 32x100,spare_part,kom,12780
+PNE-003,Pneumatika Camozzi cilindar 32x100,spare_part,kom,19280
+PNE-004,Pneumatika Festo cilindar 50x200,spare_part,kom,17900
+PNE-005,Pneumatika SMC cilindar 50x200,spare_part,kom,25610
+PNE-006,Pneumatika Camozzi cilindar 50x200,spare_part,kom,3640
+PNE-007,Pneumatika Festo razvodnik 5/2 24V,spare_part,kom,11190
+PNE-008,Pneumatika SMC razvodnik 5/2 24V,spare_part,kom,9610
+PNE-009,Pneumatika Camozzi razvodnik 5/2 24V,spare_part,kom,22570
+PNE-010,Pneumatika Festo regulator pritiska,spare_part,kom,7370
+PNE-011,Pneumatika SMC regulator pritiska,spare_part,kom,5920
+PNE-012,Pneumatika Camozzi regulator pritiska,spare_part,kom,12330
+PNE-013,Pneumatika Festo crevo PU 8mm,spare_part,kom,11660
+PNE-014,Pneumatika SMC crevo PU 8mm,spare_part,kom,8110
+PNE-015,Pneumatika Camozzi crevo PU 8mm,spare_part,kom,7400
+RAW-001,Materijal lim čelični S235 3mm,raw_material,kg,2220
+RAW-002,Materijal lim čelični S235 5mm,raw_material,kg,1120
+RAW-003,Materijal lim nerđajući AISI 304 2mm,raw_material,kg,2080
+RAW-004,Materijal profil kutijasti 40x40x2,raw_material,kg,1370
+RAW-005,Materijal šipka okrugla Ø20 S355,raw_material,kg,230
+RAW-006,Materijal granulat PP homopolimer,raw_material,kg,2400
+RAW-007,Materijal granulat PE-HD,raw_material,kg,2020
+RAW-008,Materijal granulat PVC,raw_material,kg,2330
+RAW-009,Materijal boja epoksidna siva,raw_material,kg,2230
+RAW-010,Materijal razređivač nitro,raw_material,kg,2050
+SRV-001,Usluga: baždarenje mernih instrumenata,service,usl,39940
+SRV-002,Usluga: remont elektromotora,service,usl,93590
+SRV-003,Usluga: servis kompresora,service,usl,47910
+SRV-004,Usluga: termografsko snimanje,service,usl,79370
+SRV-005,Usluga: balansiranje rotora,service,usl,21850
+SRV-006,Usluga: čišćenje izmenjivača,service,usl,75670
+SRV-007,Usluga: pregled dizalice,service,usl,177530
+SRV-008,Usluga: ispitivanje zavarenih spojeva,service,usl,56550

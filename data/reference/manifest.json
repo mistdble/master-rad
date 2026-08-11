@@ -1,0 +1,19 @@
+{
+  "version": "1.0.0",
+  "seed": 42,
+  "generated_on": "2026-08-11",
+  "generator": "scripts/generate_reference_data.py",
+  "counts": {
+    "catalog": 211,
+    "inventory": 203,
+    "equipment": 25
+  },
+  "by_category": {
+    "raw_material": 10,
+    "consumable": 87,
+    "spare_part": 106,
+    "service": 8
+  },
+  "stock_below_min": 81,
+  "note": "Svi podaci su sintetički. Nijedna vrednost ne potiče iz stvarnog sistema."
+}

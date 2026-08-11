@@ -18,11 +18,14 @@ from .config import RuleSet
 from .models import Decision
 
 
-def _uporedi_operatorom(operator: str, granica: Any, stvarna: Any) -> bool:
-    """Primenjuje jedan operator poređenja.
+def uporedi_operatorom(operator: str, granica: Any, stvarna: Any) -> bool:
+    """Primenjuje jedan operator poređenja: `stvarna OP granica`.
 
-    Za numeričke operatore vrednost mora biti broj; u suprotnom nema poklapanja
-    (radije nego da se podigne izuzetak usred obrade zahteva).
+    Za numeričke operatore obe vrednosti moraju biti brojevi; u suprotnom nema
+    poklapanja (radije nego da se podigne izuzetak usred obrade zahteva).
+
+    Javna je zato što isto poređenje koriste i izvedene činjenice u alatima —
+    semantika poređenja mora biti jedna te ista na oba mesta.
     """
     if operator == "ne":
         return stvarna != granica
@@ -62,7 +65,7 @@ def uslov_je_ispunjen(ocekivano: Any, stvarna: Any) -> bool:
         if len(ocekivano) != 1:
             return False
         (operator, granica), = ocekivano.items()
-        return _uporedi_operatorom(operator, granica, stvarna)
+        return uporedi_operatorom(operator, granica, stvarna)
 
     if isinstance(ocekivano, list):
         return any(uslov_je_ispunjen(o, stvarna) for o in ocekivano)

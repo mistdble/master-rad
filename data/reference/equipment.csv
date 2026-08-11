@@ -1,0 +1,26 @@
+equipment_id,equipment_name,production_line,equipment_criticality
+P-101,Pumpa napojne vode,L1,critical
+P-102,Pumpa rashladne vode,L1,high
+P-201,Pumpa za hemikalije,L2,high
+P-301,Pumpa transportna,L3,medium
+K-101,Kompresor vazduha glavni,L1,critical
+K-102,Kompresor vazduha rezervni,L1,medium
+EX-201,Ekstruder linije 2,L2,critical
+EX-202,Ekstruder pomoćni,L2,high
+MX-201,Mešalica šarže,L2,high
+CNC-301,CNC glodalica,L3,high
+CNC-302,CNC strug,L3,medium
+PR-401,Presa hidraulična 100t,L4,critical
+PR-402,Presa ekscentar 40t,L4,medium
+TR-101,Transporter trakasti ulaz,L1,medium
+TR-301,Transporter trakasti izlaz,L3,medium
+VT-101,Ventilacija hale 1,L1,low
+VT-201,Ventilacija hale 2,L2,low
+BO-101,Kotao parni,L1,critical
+CH-101,Rashladni agregat,L1,high
+PK-401,Pakerica automatska,L4,high
+PK-402,Etiketirka,L4,medium
+DZ-501,Dizalica mosna 5t,L5,high
+VK-501,Viljuškar električni,L5,medium
+SU-201,Sušara tunelska,L2,high
+FI-101,Filter stanica vazduha,L1,medium
