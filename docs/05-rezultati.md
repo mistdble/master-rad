@@ -283,6 +283,30 @@ između oko 6 i oko 1 dolara mesečno za pozive modela.
 
 ---
 
+## 5.2 Mogućnosti daljeg smanjenja troška — i zašto nisu iskorišćene
+
+Trošak je već sveden dvema merama koje su implementirane i izmerene:
+
+| Mera | Efekat | Status |
+|---|---|---|
+| Minimalan napor rezonovanja | izlaz 1600 → ~200 tokena; **4× jeftinije, 3× brže** | implementirano |
+| Keširanje uputstva | 90% ulaza iz keša; **40% jeftinije** | implementirano |
+| Jeftiniji model (`gpt-5-nano`) | **6× jeftinije**, uz pad odluke 0.908 → 0.842 | izmereno, nije usvojeno |
+
+Preostaje **Batch API** provajdera, koji nudi dodatnih 50% popusta za obradu
+koja nije vremenski kritična — a evaluacija to nije.
+
+**Nije implementiran, namerno.** Trošak obrade je $0.000593 po zahtevu; na 10 000
+zahteva mesečno to je oko 6 dolara, a batch bi to sveo na oko 3. Ušteda od tri
+dolara mesečno ne opravdava asinhroni tok sa slanjem posla, čekanjem i
+preuzimanjem rezultata, niti dodatnu površinu za greške u sistemu koji mora biti
+objašnjiv na odbrani. Načelo „ne uvoditi kompleksnost samo zato što je moguća"
+važi i ovde.
+
+Navodi se kao poznata mogućnost pri skaliranju, ne kao propust.
+
+---
+
 ## 6. Tehno-ekonomska analiza
 
 Ulazi i njihovi izvori:
