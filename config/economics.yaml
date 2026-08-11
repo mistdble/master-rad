@@ -1,0 +1,63 @@
+# ===========================================================================
+# EKONOMSKI PARAMETRI
+#
+# Odvojeni od koda jer se menjaju nezavisno od njega i jer svaka vrednost mora
+# imati vidljiv izvor. Polje `source` je obavezno i uzima jednu od vrednosti:
+#
+#   official    - zvanicni cenovnik provajdera, sa datumom provere
+#   measured    - izmereno u ovom radu, sa opisom kako
+#   assumption  - pretpostavka scenarija; NIJE podatak i tako se navodi u radu
+#
+# Vrednosti sa `source: assumption` moraju u radu biti jasno oznacene kao
+# pretpostavke i pracene analizom osetljivosti (docs/03, sekcija 5).
+# ===========================================================================
+
+version: 1.0.0
+currency: USD
+
+# ---------------------------------------------------------------------------
+# Cene modela, po milionu tokena
+# ---------------------------------------------------------------------------
+models:
+  gpt-5-mini:
+    input_per_1m: 0.25
+    output_per_1m: 2.00
+    cached_input_per_1m: 0.025
+    source: official
+    checked_on: 2026-08-11
+
+  gpt-5-nano:
+    input_per_1m: 0.05
+    output_per_1m: 0.40
+    cached_input_per_1m: 0.005
+    source: official
+    checked_on: 2026-08-11
+
+  gpt-4o-mini:
+    input_per_1m: 0.15
+    output_per_1m: 0.60
+    cached_input_per_1m: 0.075
+    source: official
+    checked_on: 2026-08-11
+
+  # Sistem A ne koristi jezicki model.
+  rule_based:
+    input_per_1m: 0.0
+    output_per_1m: 0.0
+    source: official
+    checked_on: 2026-08-11
+
+# ---------------------------------------------------------------------------
+# Parametri tehno-ekonomske analize (Faza 11)
+#
+# Namerno su prazni. Popunjavaju se tek kada budu izmereni ili kada se scenario
+# izricito usvoji kao pretpostavka. Skripta za analizu pada ako nedostaju,
+# umesto da racuna sa izmisljenim brojevima.
+# ---------------------------------------------------------------------------
+tea:
+  manual_processing_seconds: null   # measured - mikroeksperiment rucne obrade
+  review_seconds: null              # measured
+  labour_cost_per_hour: null        # assumption - scenario
+  infrastructure_per_month: null    # assumption - scenario
+  scenarios_requests_per_month: [100, 1000, 10000]
+  sensitivity_range: 0.5            # +/- 50% na najnesigurnije parametre
