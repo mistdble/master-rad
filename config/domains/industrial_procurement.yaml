@@ -346,6 +346,7 @@ next_action_templates:
 # Verzionisani promptovi
 # ---------------------------------------------------------------------------
 prompts:
+  # Sistemi B i C koriste isti tekst za izdvajanje. Sistem B mu dodaje blok
+  # o poslovnim odlukama — upravo ono što Sistem C radi determinističkim putem.
   extraction: config/prompts/extraction_v1.md
-  reclassify: config/prompts/reclassify_v1.md
-  next_action: config/prompts/next_action_v1.md
+  decision: config/prompts/decision_v1.md

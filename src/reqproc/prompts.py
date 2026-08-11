@@ -64,16 +64,33 @@ def _spisak_polja(config: DomainConfig) -> str:
     return "\n".join(redovi)
 
 
-def render_system_prompt(config: DomainConfig, kljuc: str) -> tuple[str, str]:
-    """Sastavlja uputstvo za model iz šablona i domenske konfiguracije."""
-    sablon, verzija = load_prompt(config, kljuc)
-    tekst = sablon.format(
-        domain_description=config.description.strip().replace("\n", " "),
-        category_list=_spisak_kategorija(config),
-        field_list=_spisak_polja(config),
-        language=config.language,
-    )
-    return tekst, verzija
+def render_system_prompt(config: DomainConfig, *kljucevi: str) -> tuple[str, str]:
+    """Sastavlja uputstvo za model iz jednog ili više šablona.
+
+    Više ključeva se nadovezuje redom. Time Sistem B dobija **doslovno isti**
+    tekst uputstva za izdvajanje kao Sistem C, plus zaseban blok o poslovnim
+    odlukama. Razlika između ta dva sistema tako ostaje pripisiva agentskom
+    sloju, a ne boljem promptu — što je uslov da poređenje bude validno
+    (docs/02, sekcija 8).
+    """
+    delovi: list[str] = []
+    verzije: list[str] = []
+
+    for kljuc in kljucevi:
+        sablon, verzija = load_prompt(config, kljuc)
+        delovi.append(
+            sablon.format(
+                domain_description=config.description.strip().replace("\n", " "),
+                category_list=_spisak_kategorija(config),
+                field_list=_spisak_polja(config),
+                priority_list=", ".join(config.enums.priorities),
+                department_list=", ".join(config.enums.departments),
+                language=config.language,
+            )
+        )
+        verzije.append(verzija)
+
+    return "\n".join(delovi), "+".join(verzije)
 
 
 def wrap_request(tekst: str) -> str:

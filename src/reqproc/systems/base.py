@@ -95,6 +95,7 @@ def finalize(
     *,
     schema_first_try: bool = True,
     schema_failed: bool = False,
+    unavailable_confidence: frozenset[str] = frozenset(),
 ) -> ProcessingResult:
     """Dopunjava rezultat akcijom, skorom i odlukom o ljudskoj proveri.
 
@@ -108,7 +109,11 @@ def finalize(
         result.clarification_request = render_clarification(config, result)
 
     result.confidence = compute_confidence(
-        config, result, schema_first_try=schema_first_try, schema_failed=schema_failed
+        config,
+        result,
+        schema_first_try=schema_first_try,
+        schema_failed=schema_failed,
+        unavailable=unavailable_confidence,
     )
     result.requires_human_review, result.review_reasons = decide_review(config, result)
     return result

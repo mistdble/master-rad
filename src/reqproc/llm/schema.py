@@ -86,6 +86,41 @@ def build_extraction_model(config: DomainConfig) -> type[BaseModel]:
     return model
 
 
+def build_decision_model(config: DomainConfig) -> type[BaseModel]:
+    """Šema za sistem koji **sve** odluke prepušta modelu (Sistem B).
+
+    Proširuje šemu izdvajanja poljima koja u agentskom sistemu izračunavaju
+    deterministička pravila. Upravo ta razlika je predmet poređenja: da li je
+    bolje da poslovnu odluku donese model ili kod.
+    """
+    kljuc = (config.domain, config.version + "+decision")
+    if kljuc in _KES:
+        return _KES[kljuc]
+
+    osnovna = build_extraction_model(config)
+    model = create_model(
+        f"Decision_{config.domain}",
+        __base__=osnovna,
+        priority=(
+            Literal[tuple(config.enums.priorities)],
+            Field(description=(
+                "Poslovni prioritet zahteva. Nije isto što i hitnost izražena u "
+                "tekstu — proceni koliko je zahtev zaista važan za pogon."
+            )),
+        ),
+        department=(
+            Literal[tuple(config.enums.departments)],
+            Field(description="Služba kojoj zahtev treba proslediti."),
+        ),
+        next_action=(
+            str,
+            Field(description="Jedna rečenica: šta je sledeći korak u obradi."),
+        ),
+    )
+    _KES[kljuc] = model
+    return model
+
+
 def to_extraction(config: DomainConfig, parsed: BaseModel) -> Extraction:
     """Prevodi odgovor modela u interni oblik izdvojenih podataka."""
     podaci = parsed.model_dump()

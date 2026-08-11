@@ -81,25 +81,40 @@ def compute_confidence(
     *,
     schema_first_try: bool = True,
     schema_failed: bool = False,
+    unavailable: frozenset[str] = frozenset(),
 ) -> ConfidenceBreakdown:
     """Računa skor iz komponenti navedenih u konfiguraciji.
 
     Args:
         schema_first_try: da li je strukturirani izlaz prošao iz prvog pokušaja.
         schema_failed: da li je i posle svih pokušaja ostao neispravan.
-    """
-    vrednosti: dict[str, float] = {}
+        unavailable: komponente koje dati sistem po svojoj građi ne može da
+            izračuna. Njihove težine se **preraspodeljuju** na ostale umesto da
+            se računaju kao nula.
 
-    for ime, tezina in config.confidence_weights.items():
+    Zašto preraspodela: sistem bez alata nema odakle da zna koliko se traženo
+    poklopilo sa referentnim podacima. Upisati nulu značilo bi tvrditi da se
+    ne poklapa, što nije isto što i „ne zna se". Skor bi tada merio arhitekturu
+    sistema umesto njegove sigurnosti u sopstveni odgovor, a arhitektura se
+    ionako meri tačnošću. Odluka je zabeležena u docs/03.
+    """
+    tezine = {k: v for k, v in config.confidence_weights.items() if k not in unavailable}
+    zbir_tezina = sum(tezine.values())
+    if zbir_tezina <= 0:
+        return ConfidenceBreakdown(components={}, weights={}, score=0.0)
+    tezine = {k: v / zbir_tezina for k, v in tezine.items()}
+
+    vrednosti: dict[str, float] = {}
+    for ime in tezine:
         if ime == "schema_valid_first_try":
             vrednosti[ime] = 0.0 if schema_failed else (1.0 if schema_first_try else 0.5)
         else:
             vrednosti[ime] = KOMPONENTE[ime](config, result)
 
-    skor = sum(config.confidence_weights[k] * v for k, v in vrednosti.items())
+    skor = sum(tezine[k] * v for k, v in vrednosti.items())
     return ConfidenceBreakdown(
         components={k: round(v, 4) for k, v in vrednosti.items()},
-        weights=dict(config.confidence_weights),
+        weights={k: round(v, 4) for k, v in tezine.items()},
         score=round(max(0.0, min(1.0, skor)), 4),
     )
 
