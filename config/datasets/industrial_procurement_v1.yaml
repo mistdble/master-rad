@@ -1,0 +1,97 @@
+# ===========================================================================
+# PROFIL GENERISANJA DATASETA — primarni domen
+#
+# Opisuje ŠTA se generiše. Kako se generiše je u src/reqproc/dataset.py i
+# scripts/generate_dataset.py. Za drugi domen se pravi novi profil, bez
+# ijedne izmene koda.
+#
+# Metodologija i pretnje validnosti: docs/03-eksperimentalni-dizajn.md
+# ===========================================================================
+
+dataset: procurement
+version: 1.0.0
+domain: industrial_procurement
+size: 300
+dev_ratio: 0.2      # 60 primera za podešavanje, 240 za završno merenje
+seed: 42
+
+# Namerno neizbalansirano, kao u praksi. Zbog toga se u evaluaciji koristi
+# macro-F1, a ne samo tačnost.
+category_distribution:
+  spare_part:   0.40
+  consumable:   0.25
+  raw_material: 0.20
+  service:      0.15
+
+length_distribution:
+  short:  0.25      # do ~15 reči
+  medium: 0.50
+  long:   0.25      # preko ~60 reči, sa suvišnim tekstom
+
+# Udeo zahteva kojima nedostaje bar jedan obavezan podatak.
+# Ovim se pokriva i zahtev iz docs/03 za minimalno 20 primera bez količine
+# i 10 primera bez oznake opreme.
+incomplete_ratio: 0.30
+
+styles:
+  - id: note
+    weight: 0.30
+    instruction: kratka beleška iz pogona, žurno, bez pozdrava i bez uvoda
+  - id: formal
+    weight: 0.20
+    instruction: formalan dopis, pune rečenice, obraćanje sa Vi
+  - id: chat
+    weight: 0.20
+    instruction: poruka sa telefona, vrlo kratko, telegrafski
+  - id: verbal
+    weight: 0.15
+    instruction: zapisana usmena poruka, razgovorno, sa poštapalicama
+  - id: email
+    weight: 0.15
+    instruction: poslovni mejl sa uvodom i objašnjenjem konteksta
+
+# Transformacije koje se primenjuju NAKON što model napiše tekst.
+# Deterministicke su i zavise samo od seed-a.
+noise_operations:
+  no_diacritics: 0.35
+  lowercase:     0.20
+  abbreviations: 0.20
+  typo:          0.25
+  merged_code:   0.20
+  mail_wrapper:  0.15
+
+# Ciljano ubačeni problematični slučajevi. Postoje da bi razlike među
+# sistemima bile merljive, umesto da zavise od slučajnosti uzorka.
+hard_cases:
+  - id: misspelled_item
+    count: 25
+    description: Naziv artikla pogrešno napisan — testira približnu pretragu kataloga.
+
+  - id: urgency_conflict
+    count: 25
+    description: >
+      Tekst izražava najvišu hitnost, ali po poslovnim pravilima prioritet je
+      nizak jer artikal postoji na stanju. Očekuje se da direktan LLM prati
+      tekst i pogreši, a da agentski sistem prati politiku.
+
+  - id: ambiguous_category
+    count: 15
+    description: Zahtev se može pročitati i kao usluga i kao rezervni deo.
+
+  - id: multiple_items
+    count: 15
+    description: >
+      Više artikala u jednom zahtevu. Dokumentovano ograničenje sistema:
+      obrađuje se glavna stavka i slučaj se šalje na ljudsku proveru.
+
+  - id: item_not_in_catalog
+    count: 10
+    description: Traženi artikal ne postoji u šifarniku — testira ponašanje pri promašaju alata.
+
+  - id: critical_shortage
+    count: 20
+    description: >
+      Deo za kritičnu opremu čija je zaliha ispod minimuma — jedina kombinacija
+      koja daje najviši prioritet. Ubacuje se ciljano jer bi se slučajnim
+      uzorkovanjem pojavila u svega nekoliko primera, pa metrika za tu klasu
+      ne bi bila merljiva.

@@ -107,8 +107,8 @@ def test_prvo_poklapanje_pobedjuje():
     assert odluka.source == "rule"
 
 
-def test_konflikt_se_prijavljuje():
-    """R1 daje 'high', R2 daje 'critical' — pobeđuje R1, ali konflikt mora biti vidljiv."""
+def test_ukrsteni_uslovi_su_konflikt():
+    """R1 traži kategoriju, R2 iznos — nijedan nije specifičniji, presuđuje redosled."""
     odluka = evaluate(_skup(), {"category": "alpha", "amount": 500})
     assert odluka.conflicting_rules == ["R2"]
     assert "R2" in odluka.rationale
@@ -125,6 +125,48 @@ def test_isti_ishod_nije_konflikt():
     )
     odluka = evaluate(skup, {"category": "alpha", "amount": 5})
     assert odluka.conflicting_rules == []
+
+
+def test_specijalizacija_nije_konflikt():
+    """Specifičnije pravilo koje gubi od opštijeg nije dvosmislenost.
+
+    Kod uređene liste je normalno da se posle pobednika poklope i druga
+    pravila. Ako pobednik sadrži sve uslove kasnijeg pravila i još neki,
+    reč je o namernoj hijerarhiji, ne o sukobu.
+    """
+    skup = RuleSet(
+        default="low",
+        rules=[
+            Rule(id="R1", when={"category": "alpha", "amount": {"gte": 100}}, then="critical"),
+            Rule(id="R2", when={"category": "alpha"}, then="high"),
+        ],
+    )
+    odluka = evaluate(skup, {"category": "alpha", "amount": 500})
+    assert odluka.value == "critical"
+    assert odluka.also_matched == ["R2"]
+    assert odluka.conflicting_rules == []
+
+
+def test_nedostizno_pravilo_pada_pri_ucitavanju(minimalna_konfiguracija):
+    """Opštije pravilo ispred specifičnijeg čini ovo drugo nedostižnim.
+
+    To je tiha greška — sistem radi, samo jedno pravilo nikad ne dođe na red —
+    pa se hvata pri učitavanju konfiguracije.
+    """
+    import copy
+
+    import pytest as _pytest
+    from pydantic import ValidationError
+
+    from reqproc.config import DomainConfig
+
+    k = copy.deepcopy(minimalna_konfiguracija)
+    k["priority_rules"]["rules"] = [
+        {"id": "R1", "when": {"category": "alpha"}, "then": "low"},
+        {"id": "R2", "when": {"category": "alpha", "amount": {"gte": 5}}, "then": "high"},
+    ]
+    with _pytest.raises(ValidationError, match="nedostižno"):
+        DomainConfig.model_validate(k)
 
 
 # ---------------------------------------------------------------------------
@@ -147,7 +189,8 @@ def test_glasna_hitnost_ne_nadjacava_stanje_na_zalihama(domen):
     }
     odluka = evaluate(domen.priority_rules, cinjenice)
     assert odluka.value == "low"
-    assert odluka.matched_rule_id == "PR-01"
+    assert odluka.matched_rule_id == "PR-12"
+    assert odluka.conflicting_rules == []
 
 
 def test_deo_za_kriticnu_opremu_bez_zalihe_je_najvisi_prioritet(domen):
@@ -160,7 +203,28 @@ def test_deo_za_kriticnu_opremu_bez_zalihe_je_najvisi_prioritet(domen):
     }
     odluka = evaluate(domen.priority_rules, cinjenice)
     assert odluka.value == "critical"
-    assert odluka.matched_rule_id == "PR-02"
+    assert odluka.matched_rule_id == "PR-20"
+
+
+def test_pravila_stvarnog_domena_se_ne_ukrstaju(domen):
+    """Politika mora biti hijerarhijska, a ne razrešena pukim redosledom.
+
+    Ako se dva pravila ukrštaju, ishod zavisi od toga koje je gore u fajlu, što
+    je teško objasniti i lako slučajno promeniti. Ovaj test to sprečava.
+
+    Parovi koji se međusobno isključuju se ne broje — oni se nikada ne mogu
+    poklopiti istovremeno, pa redosled među njima ništa ne odlučuje.
+    """
+    from reqproc.rules import iskljucuju_se, se_ukrstaju
+
+    problemi = []
+    for ime, skup in (("priority_rules", domen.priority_rules), ("routing_rules", domen.routing_rules)):
+        for i, a in enumerate(skup.rules):
+            for b in skup.rules[i + 1:]:
+                if a.then != b.then and not iskljucuju_se(a, b) and se_ukrstaju(a, b):
+                    problemi.append(f"{ime}: {a.id} i {b.id}")
+
+    assert not problemi, "Ukrštena pravila (ishod zavisi samo od redosleda):\n  " + "\n  ".join(problemi)
 
 
 def test_rutiranje_zavisi_od_raspolozivosti(domen):

@@ -1,0 +1,59 @@
+{
+  "dataset": "procurement",
+  "version": "1.0.0",
+  "domain": "industrial_procurement",
+  "seed": 42,
+  "generated_on": "2026-08-11",
+  "generator": "scripts/generate_dataset.py",
+  "stage": "specs",
+  "output": "procurement_specs_v1.0.0.jsonl",
+  "total": 300,
+  "by_split": {
+    "dev": 60,
+    "test": 240
+  },
+  "by_category": {
+    "consumable": 75,
+    "raw_material": 60,
+    "service": 45,
+    "spare_part": 120
+  },
+  "by_priority": {
+    "critical": 24,
+    "high": 71,
+    "low": 131,
+    "medium": 74
+  },
+  "by_department": {
+    "maintenance": 45,
+    "procurement": 150,
+    "production": 27,
+    "warehouse": 78
+  },
+  "by_style": {
+    "chat": 77,
+    "email": 43,
+    "formal": 53,
+    "note": 74,
+    "verbal": 53
+  },
+  "by_length": {
+    "long": 66,
+    "medium": 155,
+    "short": 79
+  },
+  "incomplete": 90,
+  "requires_review": 116,
+  "case_flags": {
+    "ambiguous_category": 15,
+    "critical_shortage": 20,
+    "item_not_in_catalog": 10,
+    "missing_equipment": 13,
+    "missing_quantity": 77,
+    "misspelled_item": 25,
+    "multiple_items": 15,
+    "urgency_conflict": 25
+  },
+  "urgency_conflict_effective": "25/25 primera sa forsiranom hitnošću zaista ima nizak poslovni prioritet",
+  "note": "Oznake su izracunate pravilima domena PRE generisanja teksta."
+}

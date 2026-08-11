@@ -261,7 +261,12 @@ def napravi_zalihe(katalog: list[dict], rnd: random.Random) -> list[dict]:
         if stavka["catalog_category"] == "service":
             continue
 
-        minimum = rnd.choice([2, 3, 4, 5, 8, 10, 20])
+        # Minimalni nivo mora odgovarati jedinici mere. Bez toga bi se za lim
+        # držalo 4 kilograma, pa bi svaki zahtev ispao ispod minimuma.
+        if stavka["unit"] in ("kg", "l"):
+            minimum = rnd.choice([100, 200, 300, 500, 800])
+        else:
+            minimum = rnd.choice([2, 3, 4, 5, 8, 10, 20])
 
         # 30% ispod minimuma, 15% potpuno bez zalihe, ostalo iznad
         kocka = rnd.random()

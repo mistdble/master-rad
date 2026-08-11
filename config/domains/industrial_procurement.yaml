@@ -141,46 +141,90 @@ tools:
 priority_rules:
   default: medium
   rules:
-    - id: PR-01
-      when: {category: consumable, stock_available: true}
-      then: low
-      description: >
-        Potrošni materijal koji postoji na stanju nije nabavni hitan slučaj,
-        bez obzira na hitnost izraženu u tekstu.
-
-    - id: PR-02
+    # --- rezervni delovi: odlučuju kritičnost opreme i stanje zalihe ---------
+    # Hitnost izražena u tekstu se ovde NAMERNO ne koristi. Politika je da
+    # objektivne činjenice o opremi i zalihama nadjačavaju formulaciju zahteva.
+    - id: PR-20
       when: {category: spare_part, equipment_criticality: critical, stock_below_min: true}
       then: critical
-      description: Deo za kritičnu opremu, a zaliha ispod minimuma.
+      description: Deo za kritičnu opremu, a zaliha je ispod minimuma.
 
-    - id: PR-03
-      when: {urgency_text: immediate, stock_below_min: true}
-      then: critical
-      description: Traži se odmah, a nema dovoljno na stanju.
-
-    - id: PR-04
-      when: {category: spare_part, equipment_criticality: critical}
+    - id: PR-21
+      when: {category: spare_part, equipment_criticality: critical, stock_below_min: false}
       then: high
-      description: Svaki deo za kritičnu opremu ima najmanje visok prioritet.
+      description: Deo za kritičnu opremu, zaliha zasad dovoljna.
 
-    - id: PR-05
+    - id: PR-22
+      when: {category: spare_part, equipment_criticality: high, stock_below_min: true}
+      then: high
+
+    - id: PR-23
+      when: {category: spare_part, equipment_criticality: high, stock_below_min: false}
+      then: medium
+
+    - id: PR-24
+      when: {category: spare_part, stock_below_min: true}
+      then: high
+      description: Oprema niže kritičnosti, ali zaliha ispod minimuma.
+
+    - id: PR-25
+      when: {category: spare_part, stock_below_min: false}
+      then: low
+
+    - id: PR-26
+      when: {category: spare_part}
+      then: medium
+      description: Nema podataka o zalihi ili opremi — srednji prioritet.
+
+    # --- potrošni materijal -------------------------------------------------
+    - id: PR-10
+      when: {category: consumable, stock_below_min: true, urgency_text: immediate}
+      then: high
+
+    - id: PR-11
+      when: {category: consumable, stock_below_min: true}
+      then: medium
+
+    - id: PR-12
+      when: {category: consumable, stock_below_min: false}
+      then: low
+      description: >
+        Potrošni materijal kojeg ima na stanju je nizak prioritet bez obzira na
+        hitnost izraženu u tekstu. Ovo je namerna tačka razmimoilaženja između
+        onoga što tekst sugeriše i onoga što politika nalaže.
+
+    - id: PR-13
+      when: {category: consumable}
+      then: low
+
+    # --- sirovine -----------------------------------------------------------
+    - id: PR-30
       when: {category: raw_material, stock_below_min: true}
       then: high
       description: Sirovina ispod minimuma zaustavlja proizvodnju.
 
-    - id: PR-06
-      when: {urgency_text: urgent}
+    - id: PR-31
+      when: {category: raw_material, stock_below_min: false, urgency_text: immediate}
       then: high
 
-    - id: PR-07
-      when: {urgency_text: immediate}
-      then: high
-
-    - id: PR-08
-      when: {category: consumable}
+    - id: PR-32
+      when: {category: raw_material, stock_below_min: false}
       then: low
 
-    - id: PR-09
+    - id: PR-33
+      when: {category: raw_material}
+      then: medium
+
+    # --- usluge (nemaju zalihu) ---------------------------------------------
+    - id: PR-40
+      when: {category: service, urgency_text: immediate}
+      then: high
+
+    - id: PR-41
+      when: {category: service, urgency_text: urgent}
+      then: medium
+
+    - id: PR-42
       when: {category: service}
       then: medium
 

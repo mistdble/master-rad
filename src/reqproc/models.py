@@ -144,13 +144,20 @@ class Classification(BaseModel):
 class Decision(BaseModel):
     """Ishod primene skupa pravila. Koristi se i za prioritet i za rutiranje.
 
-    `conflicting_rules` sadrži pravila koja su se takođe poklopila ali daju
-    drugačiji ishod. Prazna lista znači da nema dvosmislenosti.
+    Razlikuju se dve vrste dodatnih poklapanja:
+
+    * ``also_matched`` — sva pravila koja su se poklopila posle pobednika.
+      Kod uređene liste je normalno da ih ima; služi samo kao dijagnostika.
+    * ``conflicting_rules`` — podskup onih koja daju drugačiji ishod, a čiji
+      se uslovi sa pobednikom **ukrštaju**: nijedan nije specifičniji od drugog.
+      Tada redosled u listi arbitrarno presuđuje, što je stvarna dvosmislenost
+      politike i razlog da slučaj vidi čovek.
     """
 
     value: str | None = None
     source: DecisionSource = "default"
     matched_rule_id: str | None = None
+    also_matched: list[str] = Field(default_factory=list)
     conflicting_rules: list[str] = Field(default_factory=list)
     rationale: str | None = None
 

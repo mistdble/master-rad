@@ -14,7 +14,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from .config import RuleSet
+from .config import Rule, RuleSet, obuhvata
 from .models import Decision
 
 
@@ -86,11 +86,44 @@ def pravilo_se_poklapa(when: dict[str, Any], facts: dict[str, Any]) -> bool:
     return True
 
 
+def _je_skalar(vrednost: Any) -> bool:
+    return not isinstance(vrednost, (dict, list))
+
+
+def iskljucuju_se(a: Rule, b: Rule) -> bool:
+    """Da li se dva pravila nikada ne mogu poklopiti istovremeno.
+
+    Dovoljan uslov: postoji zajednički ključ na kome oba traže različitu tačnu
+    vrednost. Takav par se ne može naći u sukobu, pa ga ni statička provera
+    politike ne treba da prijavljuje.
+    """
+    for kljuc, va in a.when.items():
+        vb = b.when.get(kljuc, _NEMA_KLJUCA)
+        if vb is _NEMA_KLJUCA:
+            continue
+        if _je_skalar(va) and _je_skalar(vb) and va != vb:
+            return True
+    return False
+
+
+_NEMA_KLJUCA = object()
+
+
+def se_ukrstaju(a: Rule, b: Rule) -> bool:
+    """Uslovi se ukrštaju: nijedno pravilo nije specijalizacija drugog.
+
+    Kod takvog para ishod zavisi isključivo od redosleda u listi, što je
+    stvarna dvosmislenost politike, a ne namerna hijerarhija.
+    """
+    return not obuhvata(a, b) and not obuhvata(b, a)
+
+
 def evaluate(ruleset: RuleSet, facts: dict[str, Any]) -> Decision:
     """Primenjuje skup pravila na skup činjenica.
 
-    Vraća `Decision` sa ishodom, izvorom odluke, identifikatorom pravila koje je
-    pobedilo i listom pravila koja se takođe poklapaju ali daju drugačiji ishod.
+    Pobeđuje prvo poklapanje. Ostala poklapanja se beleže, a ona koja daju
+    drugačiji ishod i pritom se sa pobednikom ukrštaju prijavljuju se kao
+    konflikt.
     """
     poklopljena = [r for r in ruleset.rules if pravilo_se_poklapa(r.when, facts)]
 
@@ -103,18 +136,20 @@ def evaluate(ruleset: RuleSet, facts: dict[str, Any]) -> Decision:
         )
 
     pobednik = poklopljena[0]
-    u_konfliktu = [r.id for r in poklopljena[1:] if r.then != pobednik.then]
+    ostala = poklopljena[1:]
+    u_konfliktu = [r.id for r in ostala if r.then != pobednik.then and se_ukrstaju(pobednik, r)]
 
     obrazlozenje = f"Poklopilo se pravilo {pobednik.id}."
     if u_konfliktu:
         obrazlozenje += (
-            f" Poklopila su se i pravila sa drugačijim ishodom: {', '.join(u_konfliktu)}."
+            f" Sa njim se ukrštaju pravila drugačijeg ishoda: {', '.join(u_konfliktu)}."
         )
 
     return Decision(
         value=pobednik.then,
         source="rule",
         matched_rule_id=pobednik.id,
+        also_matched=[r.id for r in ostala],
         conflicting_rules=u_konfliktu,
         rationale=obrazlozenje,
     )

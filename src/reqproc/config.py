@@ -210,6 +210,22 @@ class Rule(BaseModel):
     description: str = ""
 
 
+_NEMA = object()
+
+
+def obuhvata(sire: Rule, uze: Rule) -> bool:
+    """Da li je `sire` opštije pravilo od `uze`.
+
+    Tačno kada `uze` sadrži sve uslove pravila `sire` sa istim vrednostima, uz
+    eventualno još neke. Tada je odnos između njih namerna specijalizacija —
+    specifičnije pravilo pokriva podslučaj opštijeg — a ne dvosmislenost.
+
+    Posledica koja se koristi pri validaciji: ako opštije pravilo stoji ispre
+    specifičnijeg, specifičnije nikada ne može pobediti.
+    """
+    return all(uze.when.get(k, _NEMA) == v for k, v in sire.when.items())
+
+
 class RuleSet(BaseModel):
     """Uređeni skup pravila sa podrazumevanim ishodom.
 
@@ -365,6 +381,17 @@ class DomainConfig(BaseModel):
 
         if skup.default not in dozvoljeni:
             greske.append(f"{ime}.default = '{skup.default}' nije dozvoljena vrednost")
+
+        # Nedostižno pravilo: opštije stoji ispred specifičnijeg, pa specifičnije
+        # nikada ne može pobediti. Skoro uvek je greška u redosledu, i tiha je —
+        # sistem radi, samo jedno pravilo nikad ne dođe na red.
+        for i, raniji in enumerate(skup.rules):
+            for kasniji in skup.rules[i + 1:]:
+                if obuhvata(raniji, kasniji):
+                    greske.append(
+                        f"{ime}[{kasniji.id}] je nedostižno: pravilo {raniji.id} je opštije "
+                        f"i stoji ispred njega, pa uvek pobeđuje. Zameniti im redosled."
+                    )
 
         for r in skup.rules:
             if r.then not in dozvoljeni:
