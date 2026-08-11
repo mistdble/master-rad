@@ -81,10 +81,9 @@ Procene su u radnim danima za jednu osobu sa delimičnim angažovanjem. Svaka fa
 | **10** ✅ | Zamrzavanje, glavni eksperiment, varijansa, drugi domen | 2 | ✅ dva prolaza kroz test skup (varijansa ≤ 0.025), dva domena |
 | **11** ✅ | Tehno-ekonomska analiza + mikro-eksperiment ručne obrade + sensitivity | 2 | ✅ 38.2 s izmereno, ušteda 85%, prelomna tačka 9.6 s |
 | **12** ✅ | Figure · UML · README · dokumentacija rezultata | 4–5 | ✅ 8 figura iz rezultata, 4 UML dijagrama, [docs/05](05-rezultati.md) |
-| **13** | *(opciono)* Streamlit | 1–2 | Unos zahteva → rezultat → razlog za human review |
+| **13** ✅ | *(opciono)* Streamlit | 1–2 | ✅ `app.py` — oba domena, sva tri sistema, obrazloženje odluke; 6 testova |
 
-**Preostalo iz opcione liste:** adversarijalni skup za prompt injection (mehanizam i
-testovi postoje, ciljani skup nije napravljen), poređenje dva modela, i Streamlit.
+**Opciona lista je završena:** adversarijalni skup (15 parova), poređenje dva modela, ablacija determinističkog sloja i Streamlit prikaz. Rezultati svega toga su u [docs/05](05-rezultati.md).
 
 **Ukupno obavezno:** ~28–31 radni dan. Sa opcionim stavkama 1–4: ~33–36.
 

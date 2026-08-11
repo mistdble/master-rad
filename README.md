@@ -89,6 +89,16 @@ pokreću. Za njih:
 pytest -m live
 ```
 
+### Demonstracija uživo
+
+```bash
+streamlit run app.py
+```
+
+Prikazuje odluku i, što je važnije, **zašto** je doneta: koje je pravilo pobedilo,
+šta su alati vratili, od čega je sastavljen skor pouzdanosti i zbog čega zahtev ide
+čoveku. Radi na oba domena i sa sva tri sistema. Sistem A ne traži API ključ.
+
 ### Ponavljanje eksperimenta
 
 Redosled je bitan: referentni podaci, pa specifikacije, pa tekstovi, pa obrada.
@@ -137,7 +147,8 @@ config/prompts/     verzionisani promptovi
 data/reference/     sintetički referentni podaci ("mock ERP"): katalog, zalihe, oprema
 data/synthetic/     generisani dataset zahteva sa ground-truth oznakama
 src/reqproc/        jezgro sistema - domenski nezavisno
-scripts/            generisanje dataseta, pokretanje eksperimenata, figure
+scripts/            generisanje dataseta, pokretanje eksperimenata, figure, analize
+app.py              Streamlit prikaz za demonstraciju (nije deo eksperimenta)
 tests/              unit testovi determinističkih komponenti
 docs/               specifikacija, arhitektura, eksperimentalni dizajn, UML
 results/runs/       rezultati eksperimenata (verzionišu se - dokaz za rad)
@@ -165,6 +176,7 @@ Svaki paket mora imati razlog postojanja. Bez toga se ne dodaje.
 | `scipy` | Bootstrap intervali poverenja i test značajnosti (McNemar) | `statsmodels` — veća zavisnost za jednu funkciju |
 | `matplotlib` | Figure za rad | `seaborn`/`plotly` — dodatna zavisnost bez potrebe |
 | `pytest` | Testovi, uz marker za odvajanje LLM testova | `unittest` — više boilerplate-a, slabije markiranje |
+| `streamlit` | *(opciono)* prikaz za demonstraciju na odbrani; nije deo eksperimenta | bez prikaza — sve ostalo su tabele, ništa se ne može pokazati uživo |
 
 Nije korišćeno i **neće** biti bez konkretnog razloga: baza podataka, vektorska baza,
 message broker, kontejnerizacija, web framework, async orkestracija.

@@ -105,27 +105,6 @@ sistema. Vrednost ulazi u analizu osetljivosti, ne kao tačan podatak.
 
 ---
 
-## 4. Human-in-the-loop: šta skor pouzdanosti zaista vredi
-
-Kompozitni skor je proveren risk–coverage krivom, odvojeno za svaku meru
-ukupne tačnosti. Nalaz je nijansiran i prijavljuje se takav kakav je:
-
-| Cilj | Sistem C: puna pokrivenost → 63% pokrivenosti |
-|---|---|
-| Ispravnost **odluke** | 0.908 → **0.921** (AUC 0.343) |
-| Najstroža mera (sva polja) | 0.283 → 0.245 |
-
-Za ispravnost odluke skor ima **skromnu ali stvarnu** moć razdvajanja: odbacivanje
-najnesigurnije trećine podiže tačnost preostalih. Za najstrožu meru kriva je ravna
-i opadajuća — jer je ta mera određena poljem `urgency_text`, koje nijedna
-komponenta skora ne posmatra. Kod baseline-a skor ne razdvaja ništa (0.654 → 0.631).
-
-Zaključak: skor je upotrebljiv kao kapija za poslovnu odluku, ali ne kao opšta
-mera ispravnosti svakog izdvojenog podatka. Tvrdnja se vezuje za cilj koji se
-štiti.
-
----
-
 ## 3.2 Ablacija: koji deo determinističkog sloja nosi razliku
 
 Glavni rezultat pokazuje **da** deterministički sloj nosi razliku. Ablacija
@@ -164,6 +143,27 @@ drugo nije dovoljno samo.
 Sporedni nalaz: bez alata prioritet pada na 0.371 iako pravila rade. Pravila bez
 činjenica nemaju nad čim da rade — što potvrđuje da su alati i pravila
 komplementarni, a ne alternativni.
+
+---
+
+## 4. Human-in-the-loop: šta skor pouzdanosti zaista vredi
+
+Kompozitni skor je proveren risk–coverage krivom, odvojeno za svaku meru
+ukupne tačnosti. Nalaz je nijansiran i prijavljuje se takav kakav je:
+
+| Cilj | Sistem C: puna pokrivenost → 63% pokrivenosti |
+|---|---|
+| Ispravnost **odluke** | 0.908 → **0.921** (AUC 0.343) |
+| Najstroža mera (sva polja) | 0.283 → 0.245 |
+
+Za ispravnost odluke skor ima **skromnu ali stvarnu** moć razdvajanja: odbacivanje
+najnesigurnije trećine podiže tačnost preostalih. Za najstrožu meru kriva je ravna
+i opadajuća — jer je ta mera određena poljem `urgency_text`, koje nijedna
+komponenta skora ne posmatra. Kod baseline-a skor ne razdvaja ništa (0.654 → 0.631).
+
+Zaključak: skor je upotrebljiv kao kapija za poslovnu odluku, ali ne kao opšta
+mera ispravnosti svakog izdvojenog podatka. Tvrdnja se vezuje za cilj koji se
+štiti.
 
 ---
 
