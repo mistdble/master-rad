@@ -70,8 +70,8 @@ Procene su u radnim danima za jednu osobu sa delimičnim angažovanjem. Svaka fa
 | Faza | Sadržaj | Dana | Izlazni kriterijum |
 |------|---------|------|--------------------|
 | **1–3** ✅ | Specifikacija, arhitektura, plan UML-a | — | Dokumenti 01–04 usvojeni; odgovoreno na O1–O4 |
-| **0** ⚠ | Priprema okruženja: Python 3.11+, venv, `pyproject.toml`, `git init`, `.gitignore`, `.env.example` | 0.5 | `pytest` se pokreće; repo inicijalizovan |
-| **4** | Pydantic modeli · `DomainConfig` + loader + validacija · **kompletna YAML konfiguracija primarnog domena** · rule engine · validator · testovi | 3 | `pytest tests/test_{config,rules,validation}.py` prolazi; konfiguracija se učitava i validira |
+| **0** ✅ | Priprema okruženja: conda okruženje `master-rad` (Python 3.12.13), `pyproject.toml`, `git init`, `.gitignore`, `.env.example`, README | 0.5 | ✅ `pytest` prolazi (2/2); repo inicijalizovan; LangGraph 1.2.10, Pydantic 2.13.4, OpenAI SDK 2.53.0 |
+| **4** ✅ | Pydantic modeli · `DomainConfig` + loader + validacija · **kompletna YAML konfiguracija primarnog domena** · rule engine · validator · testovi | 3 | ✅ 70/70 testova prolazi; konfiguracija se učitava i validira; test domenske nezavisnosti aktivan |
 | **5** | Referentni podaci (katalog ~150 stavki, zalihe, oprema) · generator dataset-a · 300 primera · ručna verifikacija poduzorka · dokumentovana metodologija | 4–5 | `data/synthetic/procurement_v1.jsonl` + manifest; raspodela oznaka odgovara planu iz 03 |
 | **6** | System A (rule-based baseline) + alati + confidence za A | 2 | A obrađuje ceo dev skup i vraća validan `ProcessingResult` |
 | **7** | `LLMProvider` + OpenAI implementacija + `MockProvider` · dinamička šema · extraction prompt v1 · System B | 3 | B obrađuje dev skup; retry i greške pokriveni testovima sa mock-om |

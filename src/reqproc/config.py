@@ -1,0 +1,378 @@
+"""Domenska konfiguracija: model, učitavanje i validacija.
+
+Ovo je mehanizam koji čita domenski *sadržaj* iz YAML-a. Sam sadržaj (kategorije,
+polja, pravila) nije ovde — nalazi se u `config/domains/*.yaml`. Zahvaljujući tome
+isti programski kod radi za različite vrste zahteva.
+
+Validacija konfiguracije je namerno stroga i izvršava se pri učitavanju. Loša
+konfiguracija mora pasti odmah i sa jasnom porukom, a ne da se ispolji kao čudno
+ponašanje sistema tokom obrade (vidi docs/01, nefunkcionalni zahtev N5 i
+docs/02, sekcija 9).
+"""
+
+from __future__ import annotations
+
+from pathlib import Path
+from typing import Any, Literal
+
+import yaml
+from pydantic import BaseModel, ConfigDict, Field, model_validator
+
+# Operatori mini-jezika za pravila. Skup je namerno mali — vidi docs/02, sekcija 7.1.
+ALLOWED_OPERATORS: frozenset[str] = frozenset({"gte", "lte", "gt", "lt", "ne"})
+
+# Dozvoljene komponente kompozitnog skora pouzdanosti.
+# Svaka od njih ima definisan način izračunavanja u `confidence.py`.
+CONFIDENCE_COMPONENTS: frozenset[str] = frozenset(
+    {
+        "required_fields_present",
+        "reference_match",
+        "schema_valid_first_try",
+        "no_rule_conflict",
+        "llm_self_report",
+    }
+)
+
+# Uslovi koji bezuslovno šalju zahtev čoveku, nezavisno od skora.
+REVIEW_TRIGGERS: frozenset[str] = frozenset(
+    {
+        "missing_required_fields",
+        "unknown_category",
+        "rule_conflict",
+        "schema_invalid_after_retries",
+        "injection_suspected",
+        "tool_failure",
+        "tool_no_match",
+    }
+)
+
+FieldType = Literal["string", "number", "integer", "date", "enum", "boolean"]
+
+
+class ConfigError(Exception):
+    """Konfiguracija je neispravna ili se ne može učitati."""
+
+
+# ---------------------------------------------------------------------------
+# Delovi konfiguracije
+# ---------------------------------------------------------------------------
+
+
+class Enums(BaseModel):
+    """Zatvoreni skupovi vrednosti koje domen dozvoljava.
+
+    `priorities` je **uređena** lista — redosled nosi značenje težine, od
+    najblažeg ka najtežem. Na tome se zasniva ordinalna metrika u evaluaciji.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    categories: list[str] = Field(min_length=1)
+    priorities: list[str] = Field(min_length=1)
+    departments: list[str] = Field(min_length=1)
+
+    @model_validator(mode="after")
+    def _bez_duplikata(self) -> Enums:
+        for ime, vrednosti in (
+            ("categories", self.categories),
+            ("priorities", self.priorities),
+            ("departments", self.departments),
+        ):
+            if len(set(vrednosti)) != len(vrednosti):
+                raise ValueError(f"enums.{ime} sadrži duplikate")
+        return self
+
+
+class FieldSpec(BaseModel):
+    """Definicija jednog podatka koji se izdvaja iz teksta zahteva."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    name: str
+    type: FieldType = "string"
+    required: bool = False
+    # Uslovna obaveznost: {"category": ["x", "y"]} znači "obavezno samo za te kategorije".
+    required_when: dict[str, list[str]] | None = None
+    values: list[str] | None = None  # samo za type == "enum"
+    min: float | None = None
+    max: float | None = None
+    default: Any = None
+    description: str = ""
+
+    @model_validator(mode="after")
+    def _enum_ima_vrednosti(self) -> FieldSpec:
+        if self.type == "enum" and not self.values:
+            raise ValueError(f"polje '{self.name}': type=enum zahteva listu 'values'")
+        if self.type != "enum" and self.values:
+            raise ValueError(f"polje '{self.name}': 'values' ima smisla samo uz type=enum")
+        return self
+
+
+class ToolSpec(BaseModel):
+    """Deterministički alat nad referentnim podacima.
+
+    `produces` deklariše koje činjenice alat dodaje. Zahvaljujući tome
+    konfiguracija može unapred da proveri da se pravila pozivaju samo na
+    činjenice koje zaista postoje.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    name: str
+    source: str  # putanja do CSV fajla sa referentnim podacima
+    match: Literal["exact", "fuzzy"] = "exact"
+    # Ime ekstrahovanog polja koje se koristi kao tekst upita.
+    # NAPOMENA: ovo polje se namerno ne zove "on" — YAML bi taj ključ protumačio
+    # kao logičku vrednost True (YAML 1.1 tretira on/off/yes/no kao boolean).
+    query_field: str | None = None
+    key: str | None = None  # ime činjenice koja se koristi kao ključ pretrage
+    produces: list[str] = Field(min_length=1)
+
+
+class Rule(BaseModel):
+    """Jedno pravilo oblika `when -> then`.
+
+    Svi uslovi u `when` moraju biti ispunjeni (logičko I). Vrednost uslova može
+    biti skalar (jednakost), lista (pripadnost) ili rečnik sa jednim operatorom
+    iz `ALLOWED_OPERATORS`.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    id: str
+    when: dict[str, Any] = Field(min_length=1)
+    then: str
+    description: str = ""
+
+
+class RuleSet(BaseModel):
+    """Uređeni skup pravila sa podrazumevanim ishodom.
+
+    Pobeđuje **prvo** pravilo koje se poklopi, pa je redosled deo specifikacije,
+    a ne slučajnost. Sva ostala poklapanja se i dalje evaluiraju da bi se
+    detektovao konflikt (vidi `rules.evaluate`).
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    rules: list[Rule] = Field(default_factory=list)
+    default: str
+
+    @model_validator(mode="after")
+    def _jedinstveni_id(self) -> RuleSet:
+        ids = [r.id for r in self.rules]
+        if len(set(ids)) != len(ids):
+            raise ValueError("pravila u istom skupu moraju imati jedinstvene id-jeve")
+        return self
+
+
+class ReviewPolicy(BaseModel):
+    """Kada zahtev ide čoveku."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    confidence_threshold: float = Field(ge=0.0, le=1.0)
+    always_review_when: list[str] = Field(default_factory=list)
+
+    @model_validator(mode="after")
+    def _poznati_okidaci(self) -> ReviewPolicy:
+        nepoznati = set(self.always_review_when) - REVIEW_TRIGGERS
+        if nepoznati:
+            raise ValueError(
+                f"nepoznati okidači za ljudsku proveru: {sorted(nepoznati)}. "
+                f"Dozvoljeni: {sorted(REVIEW_TRIGGERS)}"
+            )
+        return self
+
+
+# ---------------------------------------------------------------------------
+# Cela konfiguracija
+# ---------------------------------------------------------------------------
+
+
+class DomainConfig(BaseModel):
+    """Kompletna definicija jednog domena."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    domain: str
+    version: str
+    language: str = "sr"
+    description: str = ""
+
+    enums: Enums
+    fields: list[FieldSpec] = Field(min_length=1)
+    tools: list[ToolSpec] = Field(default_factory=list)
+
+    priority_rules: RuleSet
+    routing_rules: RuleSet
+    review_policy: ReviewPolicy
+    confidence_weights: dict[str, float]
+    next_action_templates: dict[str, str]
+    prompts: dict[str, str] = Field(default_factory=dict)
+
+    max_input_chars: int = 4000
+
+    # -- izvedeni pogledi ----------------------------------------------------
+
+    @property
+    def field_names(self) -> list[str]:
+        return [f.name for f in self.fields]
+
+    @property
+    def required_field_names(self) -> list[str]:
+        return [f.name for f in self.fields if f.required]
+
+    def field(self, name: str) -> FieldSpec | None:
+        for f in self.fields:
+            if f.name == name:
+                return f
+        return None
+
+    def known_facts(self) -> set[str]:
+        """Sve činjenice na koje pravilo sme da se pozove.
+
+        To su: kategorija, sva ekstrahovana polja i sve što alati proizvode.
+        """
+        facts = {"category"} | set(self.field_names)
+        for t in self.tools:
+            facts |= set(t.produces)
+        return facts
+
+    def priority_index(self, value: str) -> int:
+        """Redni broj prioriteta u uređenoj listi.
+
+        Koristi se za ordinalnu metriku: greška „za jedan nivo" nije ista kao
+        greška „za tri nivoa".
+        """
+        return self.enums.priorities.index(value)
+
+    # -- unakrsne provere ----------------------------------------------------
+
+    @model_validator(mode="after")
+    def _proveri_konzistentnost(self) -> DomainConfig:
+        greske: list[str] = []
+
+        imena = self.field_names
+        if len(set(imena)) != len(imena):
+            greske.append("imena polja moraju biti jedinstvena")
+
+        greske += self._proveri_uslovnu_obaveznost()
+        greske += self._proveri_pravila(self.priority_rules, "priority_rules", self.enums.priorities)
+        greske += self._proveri_pravila(self.routing_rules, "routing_rules", self.enums.departments)
+        greske += self._proveri_alate()
+        greske += self._proveri_tezine()
+
+        if "default" not in self.next_action_templates:
+            greske.append("next_action_templates mora sadržati ključ 'default'")
+
+        if greske:
+            raise ValueError("Neispravna konfiguracija domena:\n  - " + "\n  - ".join(greske))
+        return self
+
+    def _proveri_uslovnu_obaveznost(self) -> list[str]:
+        greske: list[str] = []
+        for f in self.fields:
+            if not f.required_when:
+                continue
+            for kljuc, vrednosti in f.required_when.items():
+                if kljuc == "category":
+                    nepoznate = set(vrednosti) - set(self.enums.categories)
+                    if nepoznate:
+                        greske.append(
+                            f"polje '{f.name}'.required_when.category sadrži "
+                            f"nepostojeće kategorije: {sorted(nepoznate)}"
+                        )
+                elif kljuc not in self.field_names:
+                    greske.append(
+                        f"polje '{f.name}'.required_when se poziva na nepoznato polje '{kljuc}'"
+                    )
+        return greske
+
+    def _proveri_pravila(self, skup: RuleSet, ime: str, dozvoljeni: list[str]) -> list[str]:
+        greske: list[str] = []
+        cinjenice = self.known_facts()
+
+        if skup.default not in dozvoljeni:
+            greske.append(f"{ime}.default = '{skup.default}' nije dozvoljena vrednost")
+
+        for r in skup.rules:
+            if r.then not in dozvoljeni:
+                greske.append(f"{ime}[{r.id}].then = '{r.then}' nije dozvoljena vrednost")
+            for kljuc, uslov in r.when.items():
+                if kljuc not in cinjenice:
+                    greske.append(
+                        f"{ime}[{r.id}].when se poziva na nepoznatu činjenicu '{kljuc}'. "
+                        f"Poznate: {sorted(cinjenice)}"
+                    )
+                if isinstance(uslov, dict):
+                    if len(uslov) != 1:
+                        greske.append(
+                            f"{ime}[{r.id}].when['{kljuc}'] mora imati tačno jedan operator"
+                        )
+                    nepoznati = set(uslov) - ALLOWED_OPERATORS
+                    if nepoznati:
+                        greske.append(
+                            f"{ime}[{r.id}].when['{kljuc}'] koristi nepodržan operator "
+                            f"{sorted(nepoznati)}; dozvoljeni: {sorted(ALLOWED_OPERATORS)}"
+                        )
+        return greske
+
+    def _proveri_alate(self) -> list[str]:
+        greske: list[str] = []
+        imena = [t.name for t in self.tools]
+        if len(set(imena)) != len(imena):
+            greske.append("imena alata moraju biti jedinstvena")
+        cinjenice = self.known_facts()
+        for t in self.tools:
+            if t.query_field and t.query_field not in self.field_names:
+                greske.append(
+                    f"alat '{t.name}'.query_field se poziva na nepoznato polje '{t.query_field}'"
+                )
+            if t.key and t.key not in cinjenice:
+                greske.append(
+                    f"alat '{t.name}'.key se poziva na nepoznatu činjenicu '{t.key}'"
+                )
+        return greske
+
+    def _proveri_tezine(self) -> list[str]:
+        greske: list[str] = []
+        nepoznate = set(self.confidence_weights) - CONFIDENCE_COMPONENTS
+        if nepoznate:
+            greske.append(
+                f"nepoznate komponente confidence skora: {sorted(nepoznate)}. "
+                f"Dozvoljene: {sorted(CONFIDENCE_COMPONENTS)}"
+            )
+        zbir = sum(self.confidence_weights.values())
+        if abs(zbir - 1.0) > 1e-6:
+            greske.append(f"confidence_weights moraju zbirno dati 1.0, a daju {zbir:.4f}")
+        return greske
+
+
+# ---------------------------------------------------------------------------
+# Učitavanje
+# ---------------------------------------------------------------------------
+
+
+def load_domain_config(path: str | Path) -> DomainConfig:
+    """Učitava i validira domensku konfiguraciju iz YAML fajla.
+
+    Podiže `ConfigError` sa čitljivom porukom ako fajl ne postoji, nije validan
+    YAML, ili ne zadovoljava pravila konzistentnosti.
+    """
+    p = Path(path)
+    if not p.is_file():
+        raise ConfigError(f"Konfiguracija ne postoji: {p}")
+
+    try:
+        sirovo = yaml.safe_load(p.read_text(encoding="utf-8"))
+    except yaml.YAMLError as e:
+        raise ConfigError(f"Neispravan YAML u {p}:\n{e}") from e
+
+    if not isinstance(sirovo, dict):
+        raise ConfigError(f"Očekivan je YAML rečnik na najvišem nivou u {p}")
+
+    try:
+        return DomainConfig.model_validate(sirovo)
+    except Exception as e:
+        raise ConfigError(f"Neispravna konfiguracija u {p}:\n{e}") from e

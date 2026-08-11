@@ -36,4 +36,8 @@ markers = [
 ]
 # Podrazumevano se live testovi NE pokrecu (zahtev: odvojiti LLM testove).
 # Pokretanje samo njih:  pytest -m live
-addopts = "-m 'not live'"
+#
+# --basetemp: podrazumevani pytest temp direktorijum u %TEMP% na ovoj masini nije
+# dostupan (zaostao od drugog Windows naloga), pa se koristi namenski direktorijum
+# u projektu. Pytest ga brise pre svakog pokretanja, zato mora biti samo za tu svrhu.
+addopts = "-m 'not live' --basetemp=.pytest_tmp"

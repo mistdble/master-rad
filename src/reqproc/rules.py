@@ -1,0 +1,117 @@
+"""Mehanizam pravila — mali interpretator `when -> then` uslova.
+
+Namerno je ograničen: samo logičko I nad ravnim ključevima, sa jednakošću,
+pripadnošću listi i pet poređenja. Nema OR, nema ugnežđenih izraza, nema
+`eval`. Obrazloženje te odluke je u docs/02, sekcija 7.1 — puni jezik izraza
+bio bi zanimljiv, ali bi udvostručio površinu za testiranje bez koristi za rad.
+
+Pobeđuje prvo pravilo koje se poklopi. Sva ostala se ipak evaluiraju, da bi se
+prijavio konflikt: ako se poklopilo više pravila sa različitim ishodom, to je
+znak domenske dvosmislenosti i zahtev ide čoveku umesto da se tiho odluči.
+"""
+
+from __future__ import annotations
+
+from typing import Any
+
+from .config import RuleSet
+from .models import Decision
+
+
+def _uporedi_operatorom(operator: str, granica: Any, stvarna: Any) -> bool:
+    """Primenjuje jedan operator poređenja.
+
+    Za numeričke operatore vrednost mora biti broj; u suprotnom nema poklapanja
+    (radije nego da se podigne izuzetak usred obrade zahteva).
+    """
+    if operator == "ne":
+        return stvarna != granica
+
+    if isinstance(stvarna, bool) or not isinstance(stvarna, (int, float)):
+        return False
+    if isinstance(granica, bool) or not isinstance(granica, (int, float)):
+        return False
+
+    match operator:
+        case "gte":
+            return stvarna >= granica
+        case "lte":
+            return stvarna <= granica
+        case "gt":
+            return stvarna > granica
+        case "lt":
+            return stvarna < granica
+    return False
+
+
+def uslov_je_ispunjen(ocekivano: Any, stvarna: Any) -> bool:
+    """Proverava jedan uslov iz `when` bloka.
+
+    Oblici očekivane vrednosti:
+      * rečnik  -> jedan operator, npr. ``{"gte": 5}``
+      * lista   -> pripadnost, npr. ``["a", "b"]``
+      * skalar  -> jednakost
+
+    Logičke vrednosti se porede strogo: ``True`` se ne poklapa sa ``1``.
+    Bez toga bi se broj 1 iz tabele slučajno poklopio sa uslovom ``true``.
+    """
+    if stvarna is None:
+        return ocekivano is None
+
+    if isinstance(ocekivano, dict):
+        if len(ocekivano) != 1:
+            return False
+        (operator, granica), = ocekivano.items()
+        return _uporedi_operatorom(operator, granica, stvarna)
+
+    if isinstance(ocekivano, list):
+        return any(uslov_je_ispunjen(o, stvarna) for o in ocekivano)
+
+    if isinstance(ocekivano, bool) or isinstance(stvarna, bool):
+        return isinstance(ocekivano, bool) and isinstance(stvarna, bool) and ocekivano == stvarna
+
+    return ocekivano == stvarna
+
+
+def pravilo_se_poklapa(when: dict[str, Any], facts: dict[str, Any]) -> bool:
+    """Svi uslovi moraju biti ispunjeni. Nepoznata činjenica znači nepoklapanje."""
+    for kljuc, ocekivano in when.items():
+        if kljuc not in facts:
+            return False
+        if not uslov_je_ispunjen(ocekivano, facts[kljuc]):
+            return False
+    return True
+
+
+def evaluate(ruleset: RuleSet, facts: dict[str, Any]) -> Decision:
+    """Primenjuje skup pravila na skup činjenica.
+
+    Vraća `Decision` sa ishodom, izvorom odluke, identifikatorom pravila koje je
+    pobedilo i listom pravila koja se takođe poklapaju ali daju drugačiji ishod.
+    """
+    poklopljena = [r for r in ruleset.rules if pravilo_se_poklapa(r.when, facts)]
+
+    if not poklopljena:
+        return Decision(
+            value=ruleset.default,
+            source="default",
+            matched_rule_id=None,
+            rationale="Nijedno pravilo se nije poklopilo; primenjena podrazumevana vrednost.",
+        )
+
+    pobednik = poklopljena[0]
+    u_konfliktu = [r.id for r in poklopljena[1:] if r.then != pobednik.then]
+
+    obrazlozenje = f"Poklopilo se pravilo {pobednik.id}."
+    if u_konfliktu:
+        obrazlozenje += (
+            f" Poklopila su se i pravila sa drugačijim ishodom: {', '.join(u_konfliktu)}."
+        )
+
+    return Decision(
+        value=pobednik.then,
+        source="rule",
+        matched_rule_id=pobednik.id,
+        conflicting_rules=u_konfliktu,
+        rationale=obrazlozenje,
+    )

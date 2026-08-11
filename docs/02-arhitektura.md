@@ -350,24 +350,46 @@ fields:
   - {name: cost_center, type: string, required: false}
 
 tools:
-  - {name: find_catalog_item, source: data/reference/catalog.csv, match: fuzzy, on: item}
-  - {name: check_inventory,   source: data/reference/inventory.csv, key: catalog_id}
-  - {name: get_equipment_info, source: data/reference/equipment.csv, key: equipment}
+  # 'produces' deklariše koje činjenice alat dodaje. Zahvaljujući tome loader
+  # može unapred da proveri da se pravila pozivaju samo na postojeće činjenice.
+  - name: find_catalog_item
+    source: data/reference/catalog.csv
+    match: fuzzy
+    query_field: item          # NE "on" — YAML bi taj ključ pročitao kao boolean True
+    produces: [catalog_id, catalog_name, catalog_category, reference_match_score, unit_price_rsd]
+  - name: check_inventory
+    source: data/reference/inventory.csv
+    key: catalog_id
+    produces: [stock_on_hand, stock_min_level, stock_below_min, stock_available]
+  - name: get_equipment_info
+    source: data/reference/equipment.csv
+    key: equipment
+    produces: [equipment_criticality, production_line]
 
-priority_rules:            # prvo poklapanje pobeđuje; redosled je deo specifikacije
-  - {id: PR-01, when: {equipment_criticality: critical, category: spare_part, stock_below_min: true}, then: critical}
-  - {id: PR-02, when: {urgency_text: immediate}, then: critical}
-  - {id: PR-03, when: {equipment_criticality: critical, category: spare_part}, then: high}
-  - {id: PR-04, when: {urgency_text: urgent}, then: high}
-  - {id: PR-05, when: {category: raw_material, stock_below_min: true}, then: high}
-  - {id: PR-06, when: {category: consumable}, then: low}
+# Poslovna politika: raspoloživost na stanju i kritičnost opreme jače su od toga
+# koliko je zahtev glasno napisan. Prvo poklapanje pobeđuje.
+priority_rules:
   default: medium
+  rules:
+    - {id: PR-01, when: {category: consumable, stock_available: true}, then: low}
+    - {id: PR-02, when: {category: spare_part, equipment_criticality: critical, stock_below_min: true}, then: critical}
+    - {id: PR-03, when: {urgency_text: immediate, stock_below_min: true}, then: critical}
+    - {id: PR-04, when: {category: spare_part, equipment_criticality: critical}, then: high}
+    - {id: PR-05, when: {category: raw_material, stock_below_min: true}, then: high}
+    - {id: PR-06, when: {urgency_text: urgent}, then: high}
+    - {id: PR-07, when: {urgency_text: immediate}, then: high}
+    - {id: PR-08, when: {category: consumable}, then: low}
+    - {id: PR-09, when: {category: service}, then: medium}
 
+# Politika: ima na stanju -> unutrašnja služba koja odmah izvršava;
+#           nema na stanju -> nabavka (podrazumevano).
 routing_rules:
-  - {id: RT-01, when: {category: spare_part, stock_available: true}, then: warehouse}
-  - {id: RT-02, when: {category: service}, then: maintenance}
-  - {id: RT-03, when: {category: [spare_part, raw_material, consumable]}, then: procurement}
   default: procurement
+  rules:
+    - {id: RT-01, when: {category: service}, then: maintenance}
+    - {id: RT-02, when: {category: spare_part, stock_available: true}, then: warehouse}
+    - {id: RT-03, when: {category: consumable, stock_available: true}, then: warehouse}
+    - {id: RT-04, when: {category: raw_material, stock_available: true}, then: production}
 
 review_policy:
   confidence_threshold: 0.70
@@ -378,16 +400,19 @@ review_policy:
     - schema_invalid_after_retries
     - injection_suspected
 
-confidence_weights:
+confidence_weights:          # moraju zbirno dati tačno 1.0 (loader to proverava)
   required_fields_present: 0.35
-  catalog_match:           0.25
+  reference_match:         0.25
   schema_valid_first_try:  0.15
   no_rule_conflict:        0.15
   llm_self_report:         0.10
 
+# Ključ šablona je id pravila rutiranja koje je pobedilo. Time jezgro bira šablon
+# potpuno domenski neutralno: uzme `routing.matched_rule_id` i potraži ga ovde.
+# Ključ 'default' je obavezan.
 next_action_templates:
-  spare_part_low_stock: "Pokrenuti nabavku {quantity} {unit} {catalog_id}; zaliha ({stock_on_hand}) je ispod minimuma ({stock_min_level})."
-  default: "Proslediti službi {department} na dalju obradu."
+  default: "Proslediti službi {department} radi pokretanja nabavke."
+  RT-02: "Izdati {quantity} {unit} iz magacina (šifra {catalog_id}); trenutno stanje {stock_on_hand}."
 
 prompts:
   extraction: config/prompts/extraction_v1.md
@@ -398,8 +423,16 @@ prompts:
 ### 7.1 Mini-DSL za pravila — namerno ograničen
 
 `when` je rečnik `ključ: vrednost` gde se svi uslovi moraju ispuniti (AND). Vrednost može
-biti skalar (jednakost), lista (članstvo) ili `{op: value}` sa operatorima `gte`, `lte`, `ne`.
-Izvršava se u ~60 linija Pythona.
+biti skalar (jednakost), lista (članstvo) ili `{operator: vrednost}` sa jednim od pet
+operatora: `gte`, `lte`, `gt`, `lt`, `ne`. Implementirano u `rules.py`, ~90 linija.
+
+Dve namerne odluke u ponašanju:
+
+- **Nepoznata činjenica znači nepoklapanje**, a ne grešku. Ako ekstrakcija nije dala
+  vrednost, pravilo se prosto ne primenjuje.
+- **Logičke vrednosti se porede strogo:** `True` se ne poklapa sa `1`. U Pythonu je
+  `True == 1`, pa bi bez toga broj iz tabele referentnih podataka slučajno zadovoljio uslov
+  `true` i tiho promenio ishod. Pokriveno testom.
 
 **Šta se svesno NE podržava:** OR, ugnežđene izraze, aritmetiku, `eval()`. Ako se pojavi
 potreba za tim, znak je da pravilo treba razbiti na dva ili prebaciti u alat. Ovo je

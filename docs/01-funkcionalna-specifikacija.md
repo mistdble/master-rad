@@ -195,7 +195,7 @@ score = Σ wᵢ · cᵢ ,   Σ wᵢ = 1
 | Komponenta | Kako se dobija | Zašto |
 |------------|----------------|-------|
 | `required_fields_present` | udeo obaveznih polja sa ne-null vrednošću | direktno merljivo, bez LLM-a |
-| `catalog_match` | normalizovan rapidfuzz skor stavke prema katalogu | meri da li je artikal prepoznatljiv |
+| `reference_match` | normalizovan rapidfuzz skor stavke prema referentnim podacima | meri da li je artikal prepoznatljiv |
 | `schema_valid_first_try` | 1 ako je structured output prošao iz prvog pokušaja, 0.5 posle retry-ja | signal nestabilnosti modela |
 | `no_rule_conflict` | 0 ako je više pravila dalo različit ishod | signal domenske dvosmislenosti |
 | `llm_self_report` | model prijavljuje sopstvenu sigurnost po polju | **eksplicitno označeno kao najslabija komponenta**, najmanja težina |

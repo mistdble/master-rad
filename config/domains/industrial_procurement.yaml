@@ -1,0 +1,242 @@
+# ===========================================================================
+# DOMENSKI SLOJ — nabavka materijala, potrošnog materijala i rezervnih delova
+#
+# Ovo je JEDINO mesto gde postoji domenska logika. Programski kod u src/reqproc
+# ne sme sadržati nijedan pojam odavde. Promenom ovog fajla isti sistem obrađuje
+# drugu vrstu zahteva.
+#
+# Vidi docs/02-arhitektura.md, sekcija 7.
+# ===========================================================================
+
+domain: industrial_procurement
+version: 1.0.0
+language: sr
+description: >
+  Zahtevi za nabavku materijala, potrošnog materijala i rezervnih delova
+  u industrijskom proizvodnom sistemu.
+
+max_input_chars: 4000
+
+# ---------------------------------------------------------------------------
+# Zatvoreni skupovi vrednosti
+# ---------------------------------------------------------------------------
+enums:
+  categories:
+    - raw_material    # sirovine i osnovni materijal za proizvodnju
+    - consumable      # potrošni materijal (zaštitna oprema, maziva, elektrode)
+    - spare_part      # rezervni delovi za opremu
+    - service         # usluga (popravka, baždarenje, angažovanje izvođača)
+
+  # UREĐENA lista, od najblažeg ka najtežem. Redosled nosi značenje.
+  priorities:
+    - low
+    - medium
+    - high
+    - critical
+
+  departments:
+    - procurement     # nabavka — kad artikla nema na stanju
+    - warehouse       # magacin — kad artikal postoji na stanju
+    - maintenance     # održavanje — usluge i intervencije
+    - production      # proizvodnja — sirovina koja postoji na stanju
+
+# ---------------------------------------------------------------------------
+# Polja koja se izdvajaju iz teksta
+# ---------------------------------------------------------------------------
+fields:
+  - name: item
+    type: string
+    required: true
+    description: Naziv traženog artikla, materijala ili usluge, prepisan iz teksta.
+
+  - name: quantity
+    type: number
+    required: true
+    min: 0.001
+    description: Tražena količina kao broj.
+
+  - name: unit
+    type: string
+    required: false
+    default: kom
+    description: Jedinica mere (kom, kg, l, m, pak).
+
+  - name: equipment
+    type: string
+    required: false
+    required_when:
+      category: [spare_part]
+    description: >
+      Oznaka mašine ili postrojenja za koje se traži deo (npr. P-101).
+      Obavezno samo kod rezervnih delova, jer od kritičnosti opreme zavisi prioritet.
+
+  - name: needed_by
+    type: date
+    required: false
+    description: Datum do kog je artikal potreban, ako je naveden.
+
+  - name: urgency_text
+    type: enum
+    values: [none, soon, urgent, immediate]
+    required: false
+    description: >
+      Hitnost ONAKO KAKO JE IZRAŽENA U TEKSTU. Ovo NIJE poslovni prioritet.
+      Poslovni prioritet se izračunava pravilima i može se razlikovati.
+
+  - name: cost_center
+    type: string
+    required: false
+    description: Mesto troška ili organizaciona jedinica, ako je navedeno.
+
+# ---------------------------------------------------------------------------
+# Alati nad referentnim podacima (simulirani informacioni sistem)
+# ---------------------------------------------------------------------------
+tools:
+  - name: find_catalog_item
+    source: data/reference/catalog.csv
+    match: fuzzy
+    query_field: item
+    produces:
+      - catalog_id
+      - catalog_name
+      - catalog_category      # kategorija predložena katalogom
+      - reference_match_score # 0..1, koliko dobro se naziv poklopio
+      - unit_price_rsd
+
+  - name: check_inventory
+    source: data/reference/inventory.csv
+    match: exact
+    key: catalog_id
+    produces:
+      - stock_on_hand
+      - stock_min_level
+      - stock_below_min       # stanje ispod minimalnog nivoa
+      - stock_available       # ima dovoljno na stanju za traženu količinu
+
+  - name: get_equipment_info
+    source: data/reference/equipment.csv
+    match: exact
+    key: equipment
+    produces:
+      - equipment_criticality
+      - production_line
+
+# ---------------------------------------------------------------------------
+# Pravila prioriteta — pobeđuje PRVO poklapanje, redosled je deo politike
+#
+# Poslovna politika koju ova pravila kodiraju:
+#   raspoloživost na stanju i kritičnost opreme su jače od toga
+#   koliko je zahtev glasno napisan.
+# ---------------------------------------------------------------------------
+priority_rules:
+  default: medium
+  rules:
+    - id: PR-01
+      when: {category: consumable, stock_available: true}
+      then: low
+      description: >
+        Potrošni materijal koji postoji na stanju nije nabavni hitan slučaj,
+        bez obzira na hitnost izraženu u tekstu.
+
+    - id: PR-02
+      when: {category: spare_part, equipment_criticality: critical, stock_below_min: true}
+      then: critical
+      description: Deo za kritičnu opremu, a zaliha ispod minimuma.
+
+    - id: PR-03
+      when: {urgency_text: immediate, stock_below_min: true}
+      then: critical
+      description: Traži se odmah, a nema dovoljno na stanju.
+
+    - id: PR-04
+      when: {category: spare_part, equipment_criticality: critical}
+      then: high
+      description: Svaki deo za kritičnu opremu ima najmanje visok prioritet.
+
+    - id: PR-05
+      when: {category: raw_material, stock_below_min: true}
+      then: high
+      description: Sirovina ispod minimuma zaustavlja proizvodnju.
+
+    - id: PR-06
+      when: {urgency_text: urgent}
+      then: high
+
+    - id: PR-07
+      when: {urgency_text: immediate}
+      then: high
+
+    - id: PR-08
+      when: {category: consumable}
+      then: low
+
+    - id: PR-09
+      when: {category: service}
+      then: medium
+
+# ---------------------------------------------------------------------------
+# Pravila rutiranja
+#
+# Politika: ako artikal postoji na stanju, zahtev ide unutrašnjoj službi koja
+# može odmah da ga izvrši; ako ne postoji, ide nabavci.
+# ---------------------------------------------------------------------------
+routing_rules:
+  default: procurement
+  rules:
+    - id: RT-01
+      when: {category: service}
+      then: maintenance
+
+    - id: RT-02
+      when: {category: spare_part, stock_available: true}
+      then: warehouse
+
+    - id: RT-03
+      when: {category: consumable, stock_available: true}
+      then: warehouse
+
+    - id: RT-04
+      when: {category: raw_material, stock_available: true}
+      then: production
+
+# ---------------------------------------------------------------------------
+# Kada zahtev ide čoveku
+# ---------------------------------------------------------------------------
+review_policy:
+  confidence_threshold: 0.70
+  always_review_when:
+    - missing_required_fields
+    - unknown_category
+    - rule_conflict
+    - schema_invalid_after_retries
+    - injection_suspected
+    - tool_no_match
+
+# ---------------------------------------------------------------------------
+# Težine komponenti confidence skora (moraju zbirno dati 1.0)
+# ---------------------------------------------------------------------------
+confidence_weights:
+  required_fields_present: 0.35
+  reference_match: 0.25
+  schema_valid_first_try: 0.15
+  no_rule_conflict: 0.15
+  llm_self_report: 0.10
+
+# ---------------------------------------------------------------------------
+# Predlog sledeće akcije
+# Ključ je id pravila rutiranja koje je pobedilo; 'default' je obavezan.
+# ---------------------------------------------------------------------------
+next_action_templates:
+  default: "Proslediti službi {department} radi pokretanja nabavke."
+  RT-01: "Otvoriti radni nalog održavanja za: {item}."
+  RT-02: "Izdati {quantity} {unit} iz magacina (šifra {catalog_id}); trenutno stanje {stock_on_hand}."
+  RT-03: "Izdati {quantity} {unit} iz magacina (šifra {catalog_id}); trenutno stanje {stock_on_hand}."
+  RT-04: "Osloboditi {quantity} {unit} sirovine iz magacina za proizvodnu liniju {production_line}."
+
+# ---------------------------------------------------------------------------
+# Verzionisani promptovi
+# ---------------------------------------------------------------------------
+prompts:
+  extraction: config/prompts/extraction_v1.md
+  reclassify: config/prompts/reclassify_v1.md
+  next_action: config/prompts/next_action_v1.md
