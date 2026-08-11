@@ -1,0 +1,41 @@
+%% Use Case dijagram — akteri i slučajevi korišćenja
+%% Odgovara stvarnom kodu: svaki slučaj ima ulaznu tačku navedenu u zagradi.
+
+flowchart LR
+    podnosilac([Podnosilac zahteva])
+    referent([Referent / ljudski kontrolor])
+    administrator([Administrator domena])
+    istrazivac([Istraživač])
+
+    subgraph sistem[Sistem za obradu tekstualnih zahteva]
+        uc1["Podnesi zahtev<br/><i>RequestInput</i>"]
+        uc2["Obradi zahtev automatski<br/><i>RequestProcessor.process</i>"]
+        uc3["Zatraži dopunu podataka<br/><i>render_clarification</i>"]
+        uc4["Pregledaj i potvrdi<br/><i>requires_human_review</i>"]
+        uc5["Izmeni domensku konfiguraciju<br/><i>config/domains/*.yaml</i>"]
+        uc6["Pokreni evaluaciju<br/><i>scripts/run_experiment.py</i>"]
+        uc7["Izmeri ručnu obradu<br/><i>scripts/measure_manual_time.py</i>"]
+    end
+
+    llm[(LLM provajder)]
+    referentni[(Referentni podaci<br/>simulirani ERP)]
+
+    podnosilac --> uc1
+    uc1 --> uc2
+    uc2 -. "kada nedostaju podaci" .-> uc3
+    uc3 --> podnosilac
+    uc2 -. "kada skor < praga ili<br/>postoji bezuslovni okidač" .-> uc4
+    referent --> uc4
+    administrator --> uc5
+    uc5 -. "menja ponašanje" .-> uc2
+    istrazivac --> uc6
+    istrazivac --> uc7
+    uc6 -. "poziva" .-> uc2
+
+    uc2 --> llm
+    uc2 --> referentni
+
+    classDef akter fill:#fcfcfb,stroke:#52514e,stroke-width:1px
+    classDef spolja fill:#f0efec,stroke:#898781,stroke-width:1px
+    class podnosilac,referent,administrator,istrazivac akter
+    class llm,referentni spolja

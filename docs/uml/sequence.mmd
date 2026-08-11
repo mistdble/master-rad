@@ -1,0 +1,55 @@
+%% Sequence dijagram — obrada jednog zahteva kroz Sistem C
+%% Redosled poziva odgovara systems/agentic.py i systems/nodes.py.
+
+sequenceDiagram
+    autonumber
+    actor P as Podnosilac
+    participant O as AgenticProcessor
+    participant S as security
+    participant L as LLMProvider
+    participant T as reference_data
+    participant R as rules
+    participant V as validation
+    participant K as confidence
+    actor C as Referent
+
+    P->>O: process(RequestInput)
+
+    O->>S: sanitize(tekst, max_chars)
+    S-->>O: očišćen tekst + nalazi<br/>(predugačko / sumnja na ubačena uputstva)
+
+    O->>L: complete_structured(uputstvo, zahtev u bloku, šema)
+    Note over L: ponovni pokušaj kod<br/>neispravnog izlaza (max 2)
+    L-->>O: polja + kategorija + dokazi + tokeni
+
+    alt kategorija van dozvoljenog skupa
+        O->>L: complete_structured(reclassify, uža šema)
+        L-->>O: kategorija ili null
+    end
+
+    O->>T: run_tools(činjenice)
+    T-->>O: šifra, zalihe, kritičnost opreme, skor poklapanja
+
+    opt poklapanje iznad praga
+        O->>O: vrsta se preuzima iz referentnih podataka<br/>umesto procene modela
+        O->>T: run_tools(ponovo, sa ispravljenom vrstom)
+    end
+
+    O->>V: validate(kategorija, polja)
+    V-->>O: kompletnost, nedostajuća polja, nalazi
+
+    O->>R: evaluate(pravila prioriteta, činjenice)
+    R-->>O: prioritet + id pravila + ukrštanja
+    O->>R: evaluate(pravila rutiranja, činjenice)
+    R-->>O: služba + id pravila
+
+    O->>K: compute_confidence(razložene komponente)
+    K-->>O: skor
+    O->>K: decide_review(politika)
+    K-->>O: da/ne + svi razlozi
+
+    alt traži se ljudska provera
+        O-->>C: ProcessingResult + razlozi + pitanje za dopunu
+    else automatska obrada
+        O-->>P: ProcessingResult + predlog sledeće akcije
+    end

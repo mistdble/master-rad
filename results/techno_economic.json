@@ -1,0 +1,145 @@
+{
+  "created_at": "2026-08-11T19:24:19",
+  "system": "agentic",
+  "domain": "industrial_procurement",
+  "source_run": "20260811-171250-agentic",
+  "currency": "USD",
+  "inputs": {
+    "model_cost_per_request": {
+      "value": 0.00098226,
+      "source": "measured (eksperiment)"
+    },
+    "human_review_rate": {
+      "value": 0.375,
+      "source": "measured (eksperiment)"
+    },
+    "manual_processing_seconds": {
+      "value": 38.2,
+      "source": "measured (medijana od 25 rucno obradjenih zahteva)"
+    },
+    "review_seconds": {
+      "value": 15.0,
+      "source": "assumption"
+    },
+    "labour_cost_per_hour": {
+      "value": 10.0,
+      "source": "assumption"
+    },
+    "infrastructure_per_month": {
+      "value": 0.0,
+      "source": "assumption"
+    }
+  },
+  "scenarios": [
+    {
+      "requests_per_month": 100,
+      "manual_cost": 10.61,
+      "automated_cost": 1.66,
+      "automated_breakdown": {
+        "model": 0.0982,
+        "infrastructure": 0.0,
+        "human_review": 1.56
+      },
+      "savings": 8.95,
+      "savings_pct": 84.3,
+      "hours_saved": 0.9
+    },
+    {
+      "requests_per_month": 1000,
+      "manual_cost": 106.11,
+      "automated_cost": 16.61,
+      "automated_breakdown": {
+        "model": 0.9823,
+        "infrastructure": 0.0,
+        "human_review": 15.62
+      },
+      "savings": 89.5,
+      "savings_pct": 84.3,
+      "hours_saved": 9.0
+    },
+    {
+      "requests_per_month": 10000,
+      "manual_cost": 1061.11,
+      "automated_cost": 166.07,
+      "automated_breakdown": {
+        "model": 9.8226,
+        "infrastructure": 0.0,
+        "human_review": 156.25
+      },
+      "savings": 895.04,
+      "savings_pct": 84.3,
+      "hours_saved": 90.5
+    }
+  ],
+  "sensitivity": [
+    {
+      "parameter": "manual_processing_seconds",
+      "level": "nisko",
+      "value": 19.1,
+      "requests_per_month": 1000,
+      "savings": 36.45
+    },
+    {
+      "parameter": "manual_processing_seconds",
+      "level": "osnovno",
+      "value": 38.2,
+      "requests_per_month": 1000,
+      "savings": 89.5
+    },
+    {
+      "parameter": "manual_processing_seconds",
+      "level": "visoko",
+      "value": 57.3,
+      "requests_per_month": 1000,
+      "savings": 142.56
+    },
+    {
+      "parameter": "labour_cost_per_hour",
+      "level": "nisko",
+      "value": 5.0,
+      "requests_per_month": 1000,
+      "savings": 44.26
+    },
+    {
+      "parameter": "labour_cost_per_hour",
+      "level": "osnovno",
+      "value": 10.0,
+      "requests_per_month": 1000,
+      "savings": 89.5
+    },
+    {
+      "parameter": "labour_cost_per_hour",
+      "level": "visoko",
+      "value": 15.0,
+      "requests_per_month": 1000,
+      "savings": 134.75
+    },
+    {
+      "parameter": "review_seconds",
+      "level": "nisko",
+      "value": 7.5,
+      "requests_per_month": 1000,
+      "savings": 97.32
+    },
+    {
+      "parameter": "review_seconds",
+      "level": "osnovno",
+      "value": 15.0,
+      "requests_per_month": 1000,
+      "savings": 89.5
+    },
+    {
+      "parameter": "review_seconds",
+      "level": "visoko",
+      "value": 22.5,
+      "requests_per_month": 1000,
+      "savings": 81.69
+    }
+  ],
+  "break_even_manual_seconds": {
+    "100": 6.0,
+    "1000": 6.0,
+    "10000": 6.0
+  },
+  "note": "Trosak razvoja sistema nije ukljucen. Analiza poredi tekuce troskove obrade, ne povracaj ulaganja. Vrednosti oznacene kao assumption su scenario, ne podatak."
+}

@@ -1,4 +1,4 @@
-"""Generisanje figura za master rad iz izvršenih eksperimenata.
+﻿"""Generisanje figura za master rad iz izvršenih eksperimenata.
 
 Svaka figura se pravi isključivo iz zapisanih rezultata — nijedan broj se ne
 unosi ručno. Time je zagarantovano da ono što stoji u radu odgovara onome što
@@ -74,11 +74,15 @@ def _bez_okvira(ax, ostavi=("left", "bottom")) -> None:
 # --- učitavanje --------------------------------------------------------------
 
 
-def ucitaj(koren: Path) -> tuple[dict, dict]:
+def ucitaj(koren: Path, domen: str = "industrial_procurement") -> tuple[dict, dict]:
     """Vraća (metrike po sistemu, ocene po zahtevu po sistemu) za poslednji prolaz."""
     mere, ocene = {}, {}
     for sistem in REDOSLED:
-        kandidati = sorted(koren.glob(f"*-{sistem}"))
+        kandidati = [
+            k for k in sorted(koren.glob(f"*-{sistem}"))
+            if (k / "manifest.json").is_file()
+            and json.loads((k / "manifest.json").read_text(encoding="utf-8"))["domain"]["name"] == domen
+        ]
         if not kandidati:
             continue
         d = kandidati[-1]
@@ -306,12 +310,114 @@ def f6_vreme_obrade(ocene: dict, izlaz: Path) -> None:
     sacuvaj(fig, izlaz, "f6-vreme-obrade.png")
 
 
+def f7_tehno_ekonomska(izlaz: Path) -> None:
+    """Ušteda po scenariju i osetljivost na najnesigurnije parametre."""
+    putanja = PROJEKAT / "results" / "techno_economic.json"
+    if not putanja.is_file():
+        print("  (f7 preskocena — nema results/techno_economic.json)")
+        return
+    d = json.loads(putanja.read_text(encoding="utf-8"))
+
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(11.0, 4.0), gridspec_kw={"width_ratios": [1, 1.15]})
+
+    # --- levo: rucno naspram automatski, po scenariju ------------------------
+    scen = d["scenarios"]
+    x = np.arange(len(scen))
+    sirina = 0.34
+    ax1.bar(x - sirina / 2, [s["manual_cost"] for s in scen], sirina * 0.92,
+            label="ručno", color="#eb6834", edgecolor=PODLOGA, linewidth=1.4)
+    ax1.bar(x + sirina / 2, [s["automated_cost"] for s in scen], sirina * 0.92,
+            label="automatski", color="#1baf7a", edgecolor=PODLOGA, linewidth=1.4)
+    for i, s in enumerate(scen):
+        ax1.text(i, s["manual_cost"] * 1.25, f"ušteda {s['savings_pct']:.0f}%",
+                 ha="center", fontsize=7.5, color=SEKUNDARNO)
+    ax1.set_xticks(x, [f"{s['requests_per_month']}" for s in scen])
+    ax1.set_xlabel("zahteva mesečno")
+    ax1.set_ylabel(f"mesečni trošak ({d['currency']})")
+    ax1.set_yscale("log")
+    ax1.xaxis.grid(False)
+    _bez_okvira(ax1)
+    ax1.legend(frameon=False, loc="upper left")
+    ax1.set_title("Trošak obrade", fontsize=10, pad=10, loc="left")
+
+    # --- desno: osetljivost --------------------------------------------------
+    imena = {"manual_processing_seconds": "vreme ručne obrade",
+             "labour_cost_per_hour": "cena rada po satu",
+             "review_seconds": "vreme provere"}
+    parametri = list(dict.fromkeys(o["parameter"] for o in d["sensitivity"]))
+    osnovna = next(o["savings"] for o in d["sensitivity"] if o["level"] == "osnovno")
+
+    for i, p in enumerate(parametri):
+        tacke = {o["level"]: o["savings"] for o in d["sensitivity"] if o["parameter"] == p}
+        ax2.barh(i, tacke["visoko"] - osnovna, left=osnovna, height=0.45,
+                 color="#2a78d6", edgecolor=PODLOGA, linewidth=1.2)
+        ax2.barh(i, tacke["nisko"] - osnovna, left=osnovna, height=0.45,
+                 color="#86b6ef", edgecolor=PODLOGA, linewidth=1.2)
+        ax2.text(tacke["visoko"], i, f"  {tacke['visoko']:.0f}", va="center",
+                 fontsize=7.5, color=SEKUNDARNO)
+        ax2.text(tacke["nisko"], i, f"{tacke['nisko']:.0f}  ", va="center", ha="right",
+                 fontsize=7.5, color=SEKUNDARNO)
+
+    ax2.axvline(osnovna, color=MASTILO, linewidth=1.2)
+    ax2.set_yticks(range(len(parametri)), [imena.get(p, p) for p in parametri])
+    ax2.set_xlabel(f"mesečna ušteda pri 1000 zahteva ({d['currency']})")
+    ax2.yaxis.grid(False)
+    _bez_okvira(ax2)
+    ax2.set_title("Osetljivost na ±50% promene", fontsize=10, pad=10, loc="left")
+    ax2.text(0.0, -0.26, "crna linija = osnovni scenario; vrednosti označene kao pretpostavka",
+             transform=ax2.transAxes, fontsize=7.5, color=PRIGUSENO)
+
+    sacuvaj(fig, izlaz, "f7-tehno-ekonomska.png")
+
+
+def f8_covek_naspram_sistema(mere: dict, izlaz: Path) -> None:
+    """Referentna tačka: čovek koji čita isti tekst bez pristupa podacima sistema."""
+    putanja = PROJEKAT / "results" / "manual_timing.json"
+    if not putanja.is_file():
+        print("  (f8 preskocena — nema results/manual_timing.json)")
+        return
+    covek = json.loads(putanja.read_text(encoding="utf-8"))["human_accuracy"]
+
+    ciljevi = [("category", "Kategorija"), ("priority", "Prioritet"), ("department", "Služba")]
+    ucesnici = [("covek", "Čovek bez podataka\nsistema", "#898781")] + [
+        (s, NAZIV[s], BOJA[s]) for s in REDOSLED if s in mere
+    ]
+    x = np.arange(len(ciljevi))
+    sirina = 0.2
+
+    fig, ax = plt.subplots(figsize=(8.2, 4.0))
+    for k, (kljuc, ime, boja) in enumerate(ucesnici):
+        vrednosti = [
+            covek[c] if kljuc == "covek" else mere[kljuc]["metrics"][c]["accuracy"]
+            for c, _ in ciljevi
+        ]
+        pomeraj = (k - (len(ucesnici) - 1) / 2) * sirina
+        ax.bar(x + pomeraj, vrednosti, sirina * 0.92, label=ime, color=boja,
+               edgecolor=PODLOGA, linewidth=1.4)
+        for xi, v in zip(x + pomeraj, vrednosti):
+            ax.text(xi, v + 0.025, f"{v:.2f}", ha="center", fontsize=7, color=SEKUNDARNO)
+
+    ax.set_xticks(x, [n for _, n in ciljevi])
+    ax.set_ylim(0, 1.12)
+    ax.set_ylabel("tačnost")
+    ax.xaxis.grid(False)
+    _bez_okvira(ax)
+    ax.legend(frameon=False, ncols=4, loc="upper center", bbox_to_anchor=(0.5, -0.12), fontsize=8)
+    ax.set_title("Čovek naspram sistema na istom zadatku", fontsize=11, pad=12, loc="left")
+    ax.text(0.0, -0.30,
+            "Čovek: 25 zahteva, bez uvida u šifarnik, zalihe i poslovna pravila — "
+            "isti uslovi kao Sistem B.",
+            transform=ax.transAxes, fontsize=7.5, color=PRIGUSENO)
+    sacuvaj(fig, izlaz, "f8-covek-naspram-sistema.png")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", default="results/figures")
+    parser.add_argument("--domain", default="industrial_procurement")
     argumenti = parser.parse_args()
 
-    mere, ocene = ucitaj(PROJEKAT / "results" / "runs")
+    mere, ocene = ucitaj(PROJEKAT / "results" / "runs", argumenti.domain)
     izlaz = PROJEKAT / argumenti.out
     izlaz.mkdir(parents=True, exist_ok=True)
 
@@ -322,6 +428,8 @@ def main() -> None:
     f4_ordinalna_greska(ocene, izlaz)
     f5_risk_coverage(mere, izlaz)
     f6_vreme_obrade(ocene, izlaz)
+    f7_tehno_ekonomska(izlaz)
+    f8_covek_naspram_sistema(mere, izlaz)
     print(f"\nUpisano u {izlaz}")
 
 

@@ -55,9 +55,26 @@ models:
 # umesto da racuna sa izmisljenim brojevima.
 # ---------------------------------------------------------------------------
 tea:
-  manual_processing_seconds: null   # measured - mikroeksperiment rucne obrade
-  review_seconds: null              # measured
-  labour_cost_per_hour: null        # assumption - scenario
-  infrastructure_per_month: null    # assumption - scenario
+  # MEASURED — medijana od 25 rucno obradjenih zahteva iz test skupa.
+  # Puni zapis merenja: results/manual_timing.json
+  # Vrednost je konzervativna (niza od stvarne): izvodjac je popunjavao polja u
+  # namenskom alatu, bez otvaranja sifarnika i provere zaliha, sto bi u pravom
+  # poslovnom sistemu oduzelo dodatno vreme. Niza procena manuelnog vremena
+  # znaci manju procenjenu ustedu, dakle greska ide u stranu opreznosti.
+  manual_processing_seconds: 38.2
+
+  # ASSUMPTION — nije mereno. Provera vec popunjenog rezultata je brza od
+  # popunjavanja od nule; uzeto je oko 40 odsto punog vremena. Ulazi u analizu
+  # osetljivosti kao i ostali nesigurni parametri.
+  review_seconds: 15.0
+
+  # ASSUMPTION — scenario. Bruto trosak poslodavca po satu za referenta.
+  # Zameniti stvarnom vrednoscu ako postoji; analiza osetljivosti pokriva +/-50%.
+  labour_cost_per_hour: 10.0
+
+  # ASSUMPTION — sistem se izvrsava lokalno, na postojecoj radnoj stanici, pa
+  # dodatne infrastrukture nema. Poseban server bi bio zaseban scenario.
+  infrastructure_per_month: 0.0
+
   scenarios_requests_per_month: [100, 1000, 10000]
   sensitivity_range: 0.5            # +/- 50% na najnesigurnije parametre

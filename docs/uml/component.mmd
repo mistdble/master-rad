@@ -1,0 +1,89 @@
+%% Component dijagram — stvarni moduli i njihove zavisnosti
+%% Svaki pravougaonik je jedan fajl ili paket u src/reqproc.
+%% Strelica znači "uvozi". Smer strelica je proveren protiv koda.
+
+flowchart TB
+    subgraph ulaz[Ulazne tačke]
+        cli["scripts/run_experiment.py"]
+        gen["scripts/generate_dataset.py<br/>scripts/render_dataset.py"]
+    end
+
+    subgraph sistemi["systems/ — tri implementacije istog protokola"]
+        base["base.py<br/><i>RequestProcessor (protokol)</i>"]
+        a["rule_based.py<br/><i>Sistem A</i>"]
+        b["direct_llm.py<br/><i>Sistem B</i>"]
+        nodes["nodes.py<br/><i>čvorovi, bez LangGraph-a</i>"]
+        c["agentic.py<br/><i>Sistem C: graf + SimpleRunner</i>"]
+    end
+
+    subgraph jezgro["Jezgro — domenski nezavisno"]
+        models["models.py<br/><i>Pydantic modeli</i>"]
+        config["config.py<br/><i>DomainConfig + validacija</i>"]
+        rules["rules.py<br/><i>mehanizam pravila</i>"]
+        validation["validation.py"]
+        confidence["confidence.py"]
+        security["security.py<br/><i>čišćenje ulaza</i>"]
+        prompts["prompts.py"]
+        economics["economics.py"]
+    end
+
+    subgraph llmsloj["llm/ — jedini sloj koji zna za provajdera"]
+        llmbase["base.py<br/><i>LLMProvider (protokol)</i>"]
+        schema["schema.py<br/><i>dinamička šema</i>"]
+        openai["openai_provider.py"]
+        mock["mock_provider.py"]
+    end
+
+    subgraph alati["tools/"]
+        refdata["reference_data.py<br/><i>generička pretraga CSV tabela</i>"]
+    end
+
+    subgraph evaluacija["evaluation/"]
+        metrics["metrics.py"]
+        runner["runner.py"]
+    end
+
+    yaml[("config/domains/*.yaml<br/>config/prompts/*.md")]
+    csv[("data/reference/*.csv")]
+    api[("OpenAI API")]
+
+    cli --> runner
+    runner --> base
+    runner --> metrics
+    gen --> refdata
+
+    a --> base
+    b --> base
+    c --> base
+    c --> nodes
+    nodes --> llmbase
+    nodes --> refdata
+    nodes --> rules
+    nodes --> validation
+    nodes --> security
+    nodes --> prompts
+    b --> llmbase
+    b --> schema
+    a --> refdata
+    a --> rules
+    base --> confidence
+
+    config --> models
+    rules --> config
+    validation --> config
+    confidence --> config
+    refdata --> config
+    refdata --> rules
+    schema --> config
+    metrics --> config
+    runner --> economics
+
+    config -.čita.-> yaml
+    prompts -.čita.-> yaml
+    refdata -.čita.-> csv
+    openai -.poziva.-> api
+    openai --> llmbase
+    mock --> llmbase
+
+    classDef spolja fill:#f0efec,stroke:#898781
+    class yaml,csv,api spolja

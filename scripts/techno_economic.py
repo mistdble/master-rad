@@ -1,4 +1,4 @@
-"""Tehno-ekonomska analiza: koliko automatizacija štedi i pod kojim uslovima.
+﻿"""Tehno-ekonomska analiza: koliko automatizacija štedi i pod kojim uslovima.
 
     Rucno    = N × t_rucno × c_rada
     Auto     = N × (c_modela + c_infrastrukture) + N × udeo_provere × t_provere × c_rada
@@ -31,11 +31,26 @@ from reqproc.economics import load_economics
 PROJEKAT = Path(__file__).resolve().parents[1]
 
 
-def poslednje_pokretanje(sistem: str) -> tuple[Path, dict]:
+def poslednje_pokretanje(sistem: str, domen: str) -> tuple[Path, dict]:
+    """Poslednje pokretanje datog sistema **na traženom domenu**.
+
+    Domen se mora poklopiti: vreme ručne obrade je mereno na jednom domenu, pa
+    bi mešanje sa rezultatima drugog dalo besmislen račun. Prva verzija skripte
+    je uzimala hronološki poslednje pokretanje i upravo to se dogodilo.
+    """
     koren = PROJEKAT / "results" / "runs"
-    kandidati = sorted(koren.glob(f"*-{sistem}"))
+    kandidati = []
+    for d in sorted(koren.glob(f"*-{sistem}")):
+        manifest = d / "manifest.json"
+        if not manifest.is_file():
+            continue
+        if json.loads(manifest.read_text(encoding="utf-8"))["domain"]["name"] == domen:
+            kandidati.append(d)
+
     if not kandidati:
-        raise SystemExit(f"Nema izvrsenog eksperimenta za sistem '{sistem}'.")
+        raise SystemExit(
+            f"Nema izvrsenog eksperimenta za sistem '{sistem}' na domenu '{domen}'."
+        )
     d = kandidati[-1]
     return d, json.loads((d / "metrics.json").read_text(encoding="utf-8"))
 
@@ -91,6 +106,8 @@ def prelomna_tacka(
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--system", default="agentic")
+    parser.add_argument("--domain", default="industrial_procurement",
+                        help="domen na kom je mereno vreme rucne obrade")
     parser.add_argument("--out", default="results/techno_economic.json")
     argumenti = parser.parse_args()
 
@@ -109,7 +126,7 @@ def main() -> None:
         raise SystemExit(1)
 
     tea = ekonomija.tea
-    dir_pokretanja, mere = poslednje_pokretanje(argumenti.system)
+    dir_pokretanja, mere = poslednje_pokretanje(argumenti.system, argumenti.domain)
     efikasnost = mere["efficiency"]
 
     c_modela = efikasnost["cost_usd_per_request"]
@@ -134,6 +151,7 @@ def main() -> None:
     for ime, osnovna in (
         ("manual_processing_seconds", tea.manual_processing_seconds),
         ("labour_cost_per_hour", tea.labour_cost_per_hour),
+        ("review_seconds", tea.review_seconds),
     ):
         for faktor, oznaka in ((1 - raspon, "nisko"), (1.0, "osnovno"), (1 + raspon, "visoko")):
             parametri = {
@@ -144,9 +162,13 @@ def main() -> None:
                 "udeo_provere": udeo_provere,
                 "t_provere_s": tea.review_seconds,
             }
-            parametri["t_rucno_s" if ime == "manual_processing_seconds" else "c_rada_sat"] = (
-                osnovna * faktor
-            )
+            parametri[
+                {
+                    "manual_processing_seconds": "t_rucno_s",
+                    "labour_cost_per_hour": "c_rada_sat",
+                    "review_seconds": "t_provere_s",
+                }[ime]
+            ] = osnovna * faktor
             srednji_scenario = tea.scenarios_requests_per_month[len(tea.scenarios_requests_per_month) // 2]
             osetljivost.append(
                 {
@@ -161,13 +183,19 @@ def main() -> None:
     ishod = {
         "created_at": datetime.now().isoformat(timespec="seconds"),
         "system": argumenti.system,
+        "domain": argumenti.domain,
         "source_run": dir_pokretanja.name,
         "currency": ekonomija.currency,
         "inputs": {
             "model_cost_per_request": {"value": c_modela, "source": "measured (eksperiment)"},
             "human_review_rate": {"value": udeo_provere, "source": "measured (eksperiment)"},
-            "manual_processing_seconds": {"value": tea.manual_processing_seconds, "source": "measured"},
-            "review_seconds": {"value": tea.review_seconds, "source": "measured"},
+            "manual_processing_seconds": {
+                "value": tea.manual_processing_seconds,
+                "source": "measured (medijana od 25 rucno obradjenih zahteva)",
+            },
+            # Vreme provere vec popunjenog rezultata nije mereno. Postavljeno je
+            # kao udeo pune rucne obrade i zato ulazi u analizu osetljivosti.
+            "review_seconds": {"value": tea.review_seconds, "source": "assumption"},
             "labour_cost_per_hour": {"value": tea.labour_cost_per_hour, "source": "assumption"},
             "infrastructure_per_month": {"value": tea.infrastructure_per_month, "source": "assumption"},
         },
