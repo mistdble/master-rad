@@ -1,0 +1,39 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "reqproc"
+version = "0.1.0"
+description = "Genericki sistem za automatizovanu obradu tekstualnih zahteva primenom LLM-a i agentske arhitekture (master rad)"
+requires-python = ">=3.12"
+
+# Svaka zavisnost mora imati opravdanje u README.md, sekcija "Zavisnosti".
+dependencies = [
+    "pydantic>=2.7",        # validacija strukturiranih podataka i LLM izlaza
+    "pyyaml>=6.0",          # ucitavanje domenske konfiguracije
+    "python-dotenv>=1.0",   # ucitavanje API kljuca iz .env
+    "openai>=1.40",         # LLM provajder
+    "langgraph>=0.2",       # orkestracija agentskog workflow-a (System C)
+    "rapidfuzz>=3.9",       # fuzzy poredjenje naziva artikla sa katalogom
+    "pandas>=2.2",          # rad sa datasetom i rezultatima
+    "scikit-learn>=1.5",    # metrike klasifikacije, confusion matrix
+    "scipy>=1.13",          # bootstrap i testovi znacajnosti
+    "matplotlib>=3.9",      # figure za rad
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8.0"]
+ui = ["streamlit>=1.36"]   # Faza 13, opciono
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = [
+    "live: testovi koji zovu pravi LLM API - kostaju novac i nisu deterministicki",
+]
+# Podrazumevano se live testovi NE pokrecu (zahtev: odvojiti LLM testove).
+# Pokretanje samo njih:  pytest -m live
+addopts = "-m 'not live'"

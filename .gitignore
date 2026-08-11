@@ -1,0 +1,28 @@
+# --- TAJNE: nikada ne sme u repozitorijum ---
+.env
+*.key
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+
+# Okruzenja
+.venv/
+venv/
+
+# Editori
+.vscode/
+.idea/
+.spyproject/
+.ipynb_checkpoints/
+
+# Windows
+Thumbs.db
+desktop.ini
+
+# NAPOMENA: results/ se NE ignorise.
+# Rezultati eksperimenata su dokaz za master rad i moraju biti verzionisani.
