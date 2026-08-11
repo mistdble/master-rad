@@ -60,6 +60,56 @@ noise_operations:
   merged_code:   0.20
   mail_wrapper:  0.15
 
+# ---------------------------------------------------------------------------
+# Uputstva generatoru teksta
+#
+# Generator NIKADA ne vidi kategoriju, prioritet ni sluzbu — samo cinjenice i
+# ova uputstva. Da ih vidi, upisao bi ih u tekst i zadatak bi se sveo na
+# prepoznavanje kljucnih reci (docs/03, sekcija 2.2).
+# ---------------------------------------------------------------------------
+length_hints:
+  short:  do 15 reci, samo najnuznije
+  medium: 20 do 40 reci
+  long:   preko 60 reci, sa objasnjenjem konteksta i suvisnim detaljima
+
+fact_hints:
+  # Oznaka hitnosti se ne sme doslovno prepisati u tekst; opisuje se prirodno.
+  #
+  # Za svaki nivo postoji vise varijanti i bira se jedna po seed-u. Sa jednom
+  # varijantom generator prepisuje njenu formulaciju u svaki primer, pa ta
+  # fraza postaje savrsena kljucna rec i rule-based baseline dobija vestacku
+  # prednost. Izmereno u probnom generisanju: fraze „ubrzano i prioritetno" i
+  # „odmah ili danas" ponavljale su se doslovno.
+  urgency_text:
+    none:
+      - nemoj uopste pominjati rok ni hitnost
+      - ne pominji kada je potrebno
+      - o roku ne pisi nista
+    soon:
+      - naznaci blago da bi bilo dobro da stigne uskoro, bez roka
+      - daj do znanja da nije hitno ali da ne treba odugovlaciti
+      - napomeni da bi trebalo resiti u dogledno vreme
+      - reci da moze i kasnije ali ne predugo
+    urgent:
+      - daj do znanja da se zuri, svojim recima
+      - naglasi da treba resiti brzo, ali bez dramatike
+      - napisi da je stvar prilicno vazna i da ne trpi odlaganje
+      - napomeni da bi bilo lose ako se otegne
+    immediate:
+      - napisi ostro da je potrebno smesta
+      - daj do znanja da je situacija hitna, svojim recima
+      - naglasi da se ceka i da svaki dan smeta
+      - napisi kao neko kome je stalo da se resi istog dana
+
+case_hints:
+  ambiguous_category: >
+    Napisi tako da se ne vidi jasno da li se trazi usluga ili sam deo —
+    kao sto bi napisao neko ko o tome nije razmisljao.
+  multiple_items: >
+    Pomeni oba artikla u istom zahtevu, prirodno, kao da se oba naručuju odjednom.
+  item_not_in_catalog: >
+    Napisi naziv onako kako bi ga napisao neko iz pogona, bez sifre.
+
 # Ciljano ubačeni problematični slučajevi. Postoje da bi razlike među
 # sistemima bile merljive, umesto da zavise od slučajnosti uzorka.
 hard_cases:

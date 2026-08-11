@@ -33,6 +33,12 @@ VERZIJA = "1.0.0"
 
 # ---------------------------------------------------------------------------
 # Kurirane komponente od kojih se sklapa katalog
+#
+# VAŽNO: naziv stavke ne sme sadržati reč koja imenuje njenu kategoriju.
+# Nazivi tipa „Materijal lim čelični" ili „Usluga: baždarenje" bi u tekst
+# zahteva uneli sam tačan odgovor, pa bi klasifikacija postala prepoznavanje
+# ključne reči i svi sistemi bi dobili veštački visok rezultat. Zato naziv
+# uvek počinje vrstom proizvoda, nikad vrstom zahteva.
 # ---------------------------------------------------------------------------
 
 LEZAJEVI = {
@@ -71,8 +77,14 @@ MAZIVA = {
     "jedinica": "l",
     "cena": (700, 3800),
     "proizvodjaci": ["Shell", "Mobil", "Fuchs", "Nis"],
-    "oznake": ["ISO VG 32", "ISO VG 46", "ISO VG 68", "mast litijumska EP2", "sprej za lance"],
-    "sablon": "Ulje/mazivo {proizvodjac} {oznaka}",
+    "oznake": [
+        "Ulje hidraulično ISO VG 32",
+        "Ulje hidraulično ISO VG 46",
+        "Ulje hidraulično ISO VG 68",
+        "Mast litijumska EP2",
+        "Sprej za lance",
+    ],
+    "sablon": "{oznaka} {proizvodjac}",
 }
 
 ZAVARIVANJE = {
@@ -81,8 +93,14 @@ ZAVARIVANJE = {
     "jedinica": "kg",
     "cena": (900, 6500),
     "proizvodjaci": ["Esab", "Lincoln", "Jesenice"],
-    "oznake": ["E7018 2.5mm", "E7018 3.25mm", "E6013 2.5mm", "žica MIG 0.8mm", "žica MIG 1.0mm"],
-    "sablon": "Elektrode/žica {proizvodjac} {oznaka}",
+    "oznake": [
+        "Elektrode E7018 2.5mm",
+        "Elektrode E7018 3.25mm",
+        "Elektrode E6013 2.5mm",
+        "Žica MIG 0.8mm",
+        "Žica MIG 1.0mm",
+    ],
+    "sablon": "{oznaka} {proizvodjac}",
 }
 
 ZASTITA = {
@@ -92,15 +110,15 @@ ZASTITA = {
     "cena": (350, 9500),
     "proizvodjaci": ["Ansell", "3M", "Uvex", "Portwest"],
     "oznake": [
-        "rukavice nitril vel. 9",
-        "rukavice kožne vel. 10",
-        "naočare zaštitne",
-        "šlem zaštitni",
-        "antifoni",
-        "maska FFP2",
-        "cipele zaštitne S3 vel. 43",
+        "Rukavice nitril vel. 9",
+        "Rukavice kožne vel. 10",
+        "Naočare zaštitne",
+        "Šlem zaštitni",
+        "Antifoni",
+        "Maska FFP2",
+        "Cipele zaštitne S3 vel. 43",
     ],
-    "sablon": "Zaštitna oprema {proizvodjac} {oznaka}",
+    "sablon": "{oznaka} {proizvodjac}",
 }
 
 ELEKTRO = {
@@ -110,15 +128,15 @@ ELEKTRO = {
     "cena": (800, 42000),
     "proizvodjaci": ["Siemens", "Schneider", "ABB", "Phoenix"],
     "oznake": [
-        "kontaktor 25A",
-        "kontaktor 40A",
-        "automatski osigurač C16",
-        "relej 24VDC",
-        "napajanje 24V 5A",
-        "senzor induktivni M12",
-        "frekventni regulator 2.2kW",
+        "Kontaktor 25A",
+        "Kontaktor 40A",
+        "Automatski osigurač C16",
+        "Relej 24VDC",
+        "Napajanje 24V 5A",
+        "Senzor induktivni M12",
+        "Frekventni regulator 2.2kW",
     ],
-    "sablon": "Elektro {proizvodjac} {oznaka}",
+    "sablon": "{oznaka} {proizvodjac}",
 }
 
 PNEUMATIKA = {
@@ -128,13 +146,13 @@ PNEUMATIKA = {
     "cena": (1200, 26000),
     "proizvodjaci": ["Festo", "SMC", "Camozzi"],
     "oznake": [
-        "cilindar 32x100",
-        "cilindar 50x200",
-        "razvodnik 5/2 24V",
-        "regulator pritiska",
-        "crevo PU 8mm",
+        "Cilindar pneumatski 32x100",
+        "Cilindar pneumatski 50x200",
+        "Razvodnik 5/2 24V",
+        "Regulator pritiska",
+        "Crevo PU 8mm",
     ],
-    "sablon": "Pneumatika {proizvodjac} {oznaka}",
+    "sablon": "{oznaka} {proizvodjac}",
 }
 
 SIROVINE = {
@@ -144,18 +162,18 @@ SIROVINE = {
     "cena": (110, 2400),
     "proizvodjaci": ["-"],
     "oznake": [
-        "lim čelični S235 3mm",
-        "lim čelični S235 5mm",
-        "lim nerđajući AISI 304 2mm",
-        "profil kutijasti 40x40x2",
-        "šipka okrugla Ø20 S355",
-        "granulat PP homopolimer",
-        "granulat PE-HD",
-        "granulat PVC",
-        "boja epoksidna siva",
-        "razređivač nitro",
+        "Lim čelični S235 3mm",
+        "Lim čelični S235 5mm",
+        "Lim nerđajući AISI 304 2mm",
+        "Profil kutijasti 40x40x2",
+        "Šipka okrugla Ø20 S355",
+        "Granulat PP homopolimer",
+        "Granulat PE-HD",
+        "Granulat PVC",
+        "Boja epoksidna siva",
+        "Razređivač nitro",
     ],
-    "sablon": "Materijal {oznaka}",
+    "sablon": "{oznaka}",
 }
 
 USLUGE = {
@@ -165,16 +183,16 @@ USLUGE = {
     "cena": (12000, 180000),
     "proizvodjaci": ["-"],
     "oznake": [
-        "baždarenje mernih instrumenata",
-        "remont elektromotora",
-        "servis kompresora",
-        "termografsko snimanje",
-        "balansiranje rotora",
-        "čišćenje izmenjivača",
-        "pregled dizalice",
-        "ispitivanje zavarenih spojeva",
+        "Baždarenje mernih instrumenata",
+        "Remont elektromotora",
+        "Servis kompresora",
+        "Termografsko snimanje",
+        "Balansiranje rotora",
+        "Čišćenje izmenjivača",
+        "Pregled dizalice",
+        "Ispitivanje zavarenih spojeva",
     ],
-    "sablon": "Usluga: {oznaka}",
+    "sablon": "{oznaka}",
 }
 
 GRUPE = [

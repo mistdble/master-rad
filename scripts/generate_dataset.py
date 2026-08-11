@@ -43,18 +43,35 @@ PROJEKAT = Path(__file__).resolve().parents[1]
 
 # Artikli koji zvuče uverljivo ali namerno ne postoje u šifarniku.
 # Skripta dodatno proverava da ih približna pretraga zaista ne nalazi.
-VAN_SIFARNIKA = [
-    "remen klinasti SPB 1800",
-    "lanac valjkasti 12B-1 duzine 3m",
-    "manometar 0-16 bar radijalni",
-    "termostat bimetalni 80 stepeni",
-    "reduktor puzni prenos 1:30",
-    "grejac cevni 2kW",
-    "prekidac nozni sa poklopcem",
-    "amortizer gasni 200N",
-    "spojnica elasticna 24/32",
-    "brojac impulsa panelni",
-]
+#
+# Razvrstani su po kategoriji jer se za takav artikal kategorija ne može
+# pročitati iz šifarnika. Bez toga bi tačna oznaka bila ona koju je slučajno
+# dodelio plan uzorkovanja, pa bi remen bio označen kao potrošni materijal —
+# a to je pogrešna oznaka, ne težak primer.
+VAN_SIFARNIKA: dict[str, list[str]] = {
+    "spare_part": [
+        "remen klinasti SPB 1800",
+        "lanac valjkasti 12B-1 duzine 3m",
+        "manometar 0-16 bar radijalni",
+        "termostat bimetalni 80 stepeni",
+        "reduktor puzni prenos 1:30",
+        "amortizer gasni 200N",
+        "spojnica elasticna 24/32",
+    ],
+    "consumable": [
+        "krpe industrijske pamucne",
+        "silikon sanitarni providni",
+        "traka teflonska 12mm",
+    ],
+    "raw_material": [
+        "cev bešavna 60x4 S355",
+        "ploca aluminijumska 6mm",
+    ],
+    "service": [
+        "kalibracija dinamometra",
+        "ispiranje rashladnog sistema",
+    ],
+}
 
 # Raspon količine po jedinici mere. Bez ovoga bi se tražilo 300 litara ulja
 # i 2 kilograma lima, pa bi zahtevi zvučali neuverljivo.
@@ -173,16 +190,17 @@ def izaberi_kolicinu(jedinica: str, rnd: random.Random) -> float:
     return rnd.randint(int(donja), int(gornja))
 
 
-def _naziv_van_sifarnika(domen, rnd: random.Random) -> str:
-    """Bira naziv za koji je provereno da ga približna pretraga ne nalazi."""
+def _naziv_van_sifarnika(domen, kategorija: str, rnd: random.Random) -> str:
+    """Bira naziv iz date kategorije za koji pretraga zaista ne nalazi pogodak."""
     spec = next(t for t in domen.tools if t.match == "fuzzy")
-    for naziv in rnd.sample(VAN_SIFARNIKA, len(VAN_SIFARNIKA)):
+    kandidati = VAN_SIFARNIKA.get(kategorija) or []
+    for naziv in rnd.sample(kandidati, len(kandidati)):
         _, zapis = run_tool(spec, {"item": naziv}, domen.base_dir)
         if not zapis.matched:
             return naziv
     raise RuntimeError(
-        "Nijedan pripremljen naziv ne prolazi kao 'van šifarnika' — "
-        "listu VAN_SIFARNIKA treba dopuniti."
+        f"Za kategoriju '{kategorija}' nijedan pripremljen naziv ne prolazi kao "
+        f"'van šifarnika' — listu VAN_SIFARNIKA treba dopuniti."
     )
 
 
@@ -199,8 +217,13 @@ def napravi_spec(
 
     van_sifarnika = "item_not_in_catalog" in flags
     if van_sifarnika:
-        naziv = _naziv_van_sifarnika(domen, rnd)
-        artikal = {"catalog_id": None, "catalog_name": naziv, "unit": "kom"}
+        naziv = _naziv_van_sifarnika(domen, kategorija, rnd)
+        jedinice_po_kategoriji = {"raw_material": "kg", "service": "usl"}
+        artikal = {
+            "catalog_id": None,
+            "catalog_name": naziv,
+            "unit": jedinice_po_kategoriji.get(kategorija, "kom"),
+        }
     else:
         artikal = izaberi_artikal(katalog, zalihe, kategorija, flags, rnd)
         if artikal is None:
@@ -211,10 +234,13 @@ def napravi_spec(
     kolicina = izaberi_kolicinu(jedinica, rnd)
 
     # --- činjenice koje treba da se pojave u tekstu ---
-    vidljivo: dict = {"item": naziv, "unit": jedinica}
+    vidljivo: dict = {"item": naziv}
 
+    # Jedinica mere se navodi samo uz količinu. Bez toga generator napiše
+    # „potrebno je u kg", što ne liči na ništa što bi čovek napisao.
     if "missing_quantity" not in flags:
         vidljivo["quantity"] = kolicina
+        vidljivo["unit"] = jedinica
 
     if kategorija == "spare_part" and "missing_equipment" not in flags:
         izbor = oprema

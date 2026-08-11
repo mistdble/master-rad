@@ -27,6 +27,7 @@ from sklearn.metrics import confusion_matrix, f1_score, precision_recall_fscore_
 from ..config import DomainConfig
 from ..models import GroundTruth, ProcessingResult
 from ..tools.reference_data import best_match, normalizuj
+from ..validation import je_obavezno
 
 # ---------------------------------------------------------------------------
 # Poređenje pojedinačnih vrednosti
@@ -115,7 +116,19 @@ class ItemScore(BaseModel):
     review_expected: bool = False
     review_correct: bool = False
 
+    # Tri mere „ukupne tačnosti", od najstrože ka najoperativnijoj. Prijavljuju
+    # se sve tri jer mere različite stvari:
+    #
+    #   fully_correct            sve, uključujući neobavezna i pomoćna polja
+    #   required_fields_correct  samo podaci bez kojih se zahtev ne može obraditi
+    #   decision_correct         ishod obrade: kategorija, prioritet, služba
+    #
+    # Najstroža mera ume da bude oborena jednim pomoćnim poljem, pa bi sama
+    # davala pesimističnu i slabo informativnu sliku.
     fully_correct: bool = False
+    required_fields_correct: bool = False
+    decision_correct: bool = False
+
     confidence: float = 0.0
 
 
@@ -185,6 +198,12 @@ def score_item(
         fully_correct=bool(
             kategorija_ok and prioritet_ok and sluzba_ok and tacnost_izdvajanja == 1.0
         ),
+        required_fields_correct=all(
+            po_polju.get(spec.name, False)
+            for spec in config.fields
+            if je_obavezno(spec, tacno.category, tacno.fields)
+        ),
+        decision_correct=bool(kategorija_ok and prioritet_ok and sluzba_ok),
         confidence=rezultat.confidence.score,
     )
 
@@ -294,12 +313,22 @@ def aggregate(
     )
 
     imena_polja = sorted({ime for o in ocene for ime in o.field_correct})
+
+    # Polje koje se ni u jednom tačnom odgovoru ne pojavljuje je uvek „tačno"
+    # jer ga nema ni sa jedne strane. Takva polja dižu prosek a ništa ne mere,
+    # pa se izdvajaju da čitalac zna da ih ne tumači kao uspeh.
+    nikad_prisutna = [
+        ime for ime in imena_polja
+        if all(t.fields.get(ime) is None for t in tacni_odgovori)
+    ]
+
     mere["extraction"] = {
         "micro_accuracy": float(np.mean([o.extraction_accuracy for o in ocene])),
         "per_field": {
             ime: float(np.mean([o.field_correct.get(ime, False) for o in ocene]))
             for ime in imena_polja
         },
+        "fields_never_in_ground_truth": nikad_prisutna,
         "item_reference_accuracy": float(np.mean([o.item_reference_correct for o in ocene])),
         "item_text_accuracy": float(np.mean([o.item_text_correct for o in ocene])),
         "missing_fields_f1": float(np.mean([o.missing_fields_f1 for o in ocene])),
@@ -307,6 +336,8 @@ def aggregate(
 
     mere["end_to_end"] = {
         "fully_correct_rate": float(np.mean([o.fully_correct for o in ocene])),
+        "required_fields_correct_rate": float(np.mean([o.required_fields_correct for o in ocene])),
+        "decision_correct_rate": float(np.mean([o.decision_correct for o in ocene])),
     }
 
     return mere

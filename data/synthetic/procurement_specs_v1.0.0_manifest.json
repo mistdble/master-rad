@@ -19,16 +19,16 @@
     "spare_part": 120
   },
   "by_priority": {
-    "critical": 24,
-    "high": 71,
-    "low": 131,
-    "medium": 74
+    "critical": 25,
+    "high": 68,
+    "low": 130,
+    "medium": 77
   },
   "by_department": {
     "maintenance": 45,
-    "procurement": 150,
+    "procurement": 152,
     "production": 27,
-    "warehouse": 78
+    "warehouse": 76
   },
   "by_style": {
     "chat": 77,

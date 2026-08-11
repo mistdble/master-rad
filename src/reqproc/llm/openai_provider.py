@@ -19,6 +19,11 @@ from pydantic import BaseModel
 
 from .base import LLMResponse
 
+# Razlikuje „nije zadato" od „izricito iskljuceno". Bez toga se prosledjivanje
+# None ne bi razlikovalo od izostavljanja argumenta, pa se podesavanje iz
+# okruzenja ne bi moglo poništiti — a modeli bez rezonovanja ga odbijaju.
+NEODREDJENO = object()
+
 
 class OpenAIProvider:
     """Poziva OpenAI Responses API sa strukturiranim izlazom."""
@@ -33,7 +38,7 @@ class OpenAIProvider:
         timeout_s: float | None = None,
         max_retries: int | None = None,
         temperature: float | None = None,
-        reasoning_effort: str | None = None,
+        reasoning_effort: str | None | object = NEODREDJENO,
     ) -> None:
         kljuc = api_key or os.getenv("OPENAI_API_KEY")
         if not kljuc:
@@ -56,7 +61,13 @@ class OpenAIProvider:
         # tokeni se naplaćuju kao izlazni. Izmereno na ovom zadatku: sa
         # podrazumevanim naporom oko 1600 izlaznih tokena po zahtevu, sa
         # minimalnim znatno manje.
-        self.reasoning_effort = reasoning_effort or os.getenv("REQPROC_REASONING_EFFORT") or None
+        #
+        # Izricito prosledjeno None znaci „ne slati parametar" i nadjacava
+        # podesavanje iz okruzenja — potrebno za modele koji ne rezonuju.
+        if reasoning_effort is NEODREDJENO:
+            self.reasoning_effort = os.getenv("REQPROC_REASONING_EFFORT") or None
+        else:
+            self.reasoning_effort = reasoning_effort  # type: ignore[assignment]
 
         self._client = OpenAI(api_key=kljuc, timeout=self.timeout_s, max_retries=0)
 

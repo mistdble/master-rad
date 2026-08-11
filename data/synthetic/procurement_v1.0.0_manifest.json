@@ -1,0 +1,19 @@
+{
+  "dataset": "procurement",
+  "version": "1.0.0",
+  "domain": "industrial_procurement",
+  "stage": "texts",
+  "generated_on": "2026-08-11",
+  "generator_model": "gpt-4o-mini",
+  "generation_prompt": "generation_v1",
+  "seed_base": 42,
+  "n": 300,
+  "words": {
+    "min": 7,
+    "median": 24,
+    "max": 84
+  },
+  "needs_attention": 0,
+  "needs_attention_ids": [],
+  "note": "Generator nije video kategoriju, prioritet ni sluzbu. Oznake su izracunate pravilima pre generisanja teksta."
+}

@@ -72,6 +72,19 @@ class DatasetProfile(BaseModel):
     noise_operations: dict[str, float]
     hard_cases: list[HardCaseSpec] = Field(default_factory=list)
 
+    # Uputstva koja se prosleđuju generatoru teksta. Drže se ovde, a ne u kodu,
+    # jer su vezana za jezik i domen.
+    length_hints: dict[str, str] = Field(default_factory=dict)
+    # polje -> vrednost -> **lista** načina da se ta vrednost izrazi u tekstu.
+    #
+    # Postoji da generator ne bi doslovno prepisao oznaku vrednosti (npr.
+    # „immediate"). Varijanti mora biti više: sa jednim uputstvom generator
+    # prepisuje njegovu formulaciju od primera do primera, pa ta fraza postaje
+    # savršena ključna reč i zadatak se izvitoperi u prepoznavanje šablona.
+    fact_hints: dict[str, dict[str, list[str]]] = Field(default_factory=dict)
+    # oznaka problematičnog slučaja -> dodatno uputstvo generatoru
+    case_hints: dict[str, str] = Field(default_factory=dict)
+
     @model_validator(mode="after")
     def _raspodele_su_smislene(self) -> DatasetProfile:
         for ime, raspodela in (
