@@ -1,0 +1,271 @@
+# 05 — Rezultati i zaključci
+
+**Datum:** 2026-08-11 · **Verzija sistema:** v1.4.0 · **Skup:** `procurement_v1.0.0` (n=300, test 240)
+
+> Svi brojevi u ovom dokumentu potiču iz izvršenih eksperimenata zapisanih u
+> `results/runs/`. Nijedan nije unet ručno. Figure se generišu iz istih fajlova
+> skriptom `scripts/make_figures.py`.
+
+---
+
+## 1. Šta je mereno
+
+Tri sistema obrađuju **isti** skup od 240 zahteva koje nijedan nije video tokom
+podešavanja, i vraćaju **isti tip rezultata**:
+
+| | Sistem A | Sistem B | Sistem C |
+|---|---|---|---|
+| | rule-based baseline | direktan LLM | agentski workflow |
+| Jezički model | ne | da (1 poziv) | da (1.02 poziva) |
+| Alati nad referentnim podacima | da | **ne** | da |
+| Deterministička poslovna pravila | da | **ne** | da |
+| Ponovni pokušaj i provera šeme | n/p | ne | da |
+
+Dizajn je dvofaktorski i to je njegova svrha:
+
+- **A → C** izoluje doprinos razumevanja teksta (isti deterministički sloj, različito izdvajanje)
+- **B → C** izoluje doprinos determinističkog sloja (isti prompt za izdvajanje, različita obrada)
+
+Sistemi B i C dele **doslovno isti tekst uputstva za izdvajanje**; B mu je dodat
+samo blok o poslovnim odlukama. Postoji test koji pada ako se ti promptovi
+razdvoje.
+
+---
+
+## 2. Glavni rezultat
+
+Test skup, n=240, prolaz `20260811-193540`.
+
+| Mera | A — rule-based | B — direktan LLM | C — agentski |
+|---|---|---|---|
+| Kategorija — tačnost | 0.988 | 0.887 | **1.000** |
+| Kategorija — macro F1 | 0.988 | 0.892 | **1.000** |
+| Prioritet — tačnost | 0.787 | 0.283 | **0.933** |
+| Prioritet — macro F1 | 0.804 | 0.231 | **0.924** |
+| Prioritet — prosečna ordinalna greška | 0.30 | 1.04 | **0.07** |
+| Služba — tačnost | 0.804 | 0.346 | **0.971** |
+| Služba — macro F1 | 0.811 | 0.208 | **0.971** |
+| Izdvajanje — micro | 0.731 | **0.884** | 0.853 |
+| Artikal — pogođena šifra | 0.787 | 0.963 | **0.967** |
+| Kompletnost — F1 | 0.615 | 0.865 | **0.944** |
+| Ljudska provera — F1 | 0.607 | 0.782 | **0.787** |
+| **Tačna odluka** | 0.654 | 0.133 | **0.908** |
+| Obavezna polja tačna | 0.500 | 0.921 | **0.929** |
+| Sve tačno (najstrože) | 0.087 | 0.029 | **0.283** |
+
+95% intervali poverenja za tačnu odluku (bootstrap, 1000 uzoraka):
+
+| | interval |
+|---|---|
+| A — rule-based | 0.654 [0.596 – 0.721] |
+| B — direktan LLM | 0.133 [0.092 – 0.183] |
+| C — agentski | **0.908 [0.871 – 0.942]** |
+
+Intervali se ne preklapaju. Uparena McNemar poređenja su značajna za sva tri
+para (p < 0.01).
+
+---
+
+## 3. Zaključak koji nosi rad
+
+**Sistemi B i C izdvajaju podatke podjednako dobro** — micro 0.884 naspram
+0.853, pogođena šifra artikla 0.963 naspram 0.967. B je na izdvajanju čak
+neznatno bolji.
+
+**Na poslovnim odlukama razilaze se 0.133 naspram 0.908.**
+
+Pošto dele isti prompt za izdvajanje, cela razlika je pripisiva determinističkom
+sloju. Dijagnostika pokazuje mehanizam: Sistem B prati hitnost napisanu u tekstu
+i **nijednom nije predvideo najniži prioritet** — u matrici konfuzije kolona
+`low` je gotovo prazna. Ne može da zna stanje zaliha ni kritičnost opreme, a
+poslovna politika počiva upravo na tome.
+
+Praktična poruka: *jezički model razume tekst, ali poslovnu odluku koja zavisi
+od podataka iz informacionog sistema ne može doneti bez pristupa tim podacima.*
+
+### 3.1 Potvrda iz neočekivanog izvora
+
+Mereno je i koliko traje i koliko je tačna **ručna** obrada istog zadatka
+(25 zahteva, `results/manual_timing.json`):
+
+| | čovek | A | B | C |
+|---|---|---|---|---|
+| Kategorija | 0.84 | 0.988 | 0.887 | 1.000 |
+| Prioritet | **0.24** | 0.787 | **0.283** | 0.933 |
+| Služba | **0.40** | 0.804 | **0.346** | 0.971 |
+
+Čovek koji čita isti tekst **bez uvida u šifarnik, zalihe i poslovna pravila**
+postiže prioritet 0.24, a Sistem B 0.283 — praktično isto. To nije mera
+sposobnosti čoveka nego mera toga koliko zadatak zavisi od podataka iz sistema.
+Izvođač je bio u istim uslovima kao Sistem B, i tako se mora navesti.
+
+**Ograničenja ovog merenja:** uzorak od 25 zahteva, jedan izvođač koji poznaje
+domen, obrada u namenskom alatu bez prebacivanja između ekrana poslovnog
+sistema. Vrednost ulazi u analizu osetljivosti, ne kao tačan podatak.
+
+---
+
+## 4. Human-in-the-loop: šta skor pouzdanosti zaista vredi
+
+Kompozitni skor je proveren risk–coverage krivom, odvojeno za svaku meru
+ukupne tačnosti. Nalaz je nijansiran i prijavljuje se takav kakav je:
+
+| Cilj | Sistem C: puna pokrivenost → 63% pokrivenosti |
+|---|---|
+| Ispravnost **odluke** | 0.908 → **0.921** (AUC 0.343) |
+| Najstroža mera (sva polja) | 0.283 → 0.245 |
+
+Za ispravnost odluke skor ima **skromnu ali stvarnu** moć razdvajanja: odbacivanje
+najnesigurnije trećine podiže tačnost preostalih. Za najstrožu meru kriva je ravna
+i opadajuća — jer je ta mera određena poljem `urgency_text`, koje nijedna
+komponenta skora ne posmatra. Kod baseline-a skor ne razdvaja ništa (0.654 → 0.631).
+
+Zaključak: skor je upotrebljiv kao kapija za poslovnu odluku, ali ne kao opšta
+mera ispravnosti svakog izdvojenog podatka. Tvrdnja se vezuje za cilj koji se
+štiti.
+
+---
+
+## 5. Efikasnost i trošak
+
+| | A | B | C |
+|---|---|---|---|
+| Vreme po zahtevu — medijana | 846 ms | 5376 ms | 4364 ms |
+| Vreme po zahtevu — p95 | 2900 ms | 7944 ms | 7936 ms |
+| Poziva modela po zahtevu | 0 | 1.00 | 1.02 |
+| Udeo iz keša provajdera | — | 89.3% | 90.2% |
+| **Cena po zahtevu** | $0 | $0.000738 | **$0.000593** |
+| Cena bez keširanja | $0 | $0.001184 | $0.000982 |
+| Udeo za ljudsku proveru | 40.0% | 35.0% | 36.7% |
+
+Keširanje ulaza smanjuje trošak za **40%**. Uputstvo je identično za sve zahteve
+jednog domena, pa provajder posle prvog poziva čita oko 90% ulaznih tokena iz
+keša. Prijavljuju se obe cifre: sa keširanjem kao stvarna, bez keširanja kao
+konzervativna gornja granica.
+
+Ceo eksperiment — generisanje skupa, podešavanje, dva prolaza kroz test skup i
+dva domena — koštao je **oko 1.1 USD**.
+
+---
+
+## 6. Tehno-ekonomska analiza
+
+Ulazi i njihovi izvori:
+
+| Parametar | Vrednost | Izvor |
+|---|---|---|
+| Vreme ručne obrade | 38.2 s | **izmereno** (medijana, 25 zahteva) |
+| Cena modela po zahtevu | $0.000593 | **izmereno** (eksperiment) |
+| Udeo za ljudsku proveru | 36.7% | **izmereno** (eksperiment) |
+| Vreme provere rezultata | 15 s | pretpostavka (~40% ručne obrade) |
+| Cena rada po satu | $10 | pretpostavka — scenario |
+| Infrastruktura mesečno | $0 | pretpostavka — lokalno izvršavanje |
+
+| Zahteva mesečno | Ručno | Automatski | Ušteda | Ušteda % |
+|---|---|---|---|---|
+| 100 | $10.61 | $1.59 | $9.02 | 85.0% |
+| 1 000 | $106.11 | $15.87 | $90.24 | 85.0% |
+| 10 000 | $1 061.11 | $158.71 | $902.40 | 85.0% |
+
+Udeo uštede je konstantan jer je infrastruktura postavljena na nulu — nema
+fiksnog troška preko kog bi se ostvarila ekonomija obima. Sa posebnim serverom
+udeo bi rastao sa obimom.
+
+**Prelomna tačka:** automatizacija prestaje da se isplati ako ručna obrada traje
+manje od **9.6 s** po zahtevu. Izmereno je 38.2 s, i to konzervativno — izvođač
+nije otvarao šifarnik ni proveravao zalihe, što bi u pravom poslovnom sistemu
+oduzelo dodatno vreme.
+
+**Šta analiza ne obuhvata:** trošak razvoja sistema. Poređeni su tekući troškovi
+obrade, ne povraćaj ulaganja.
+
+---
+
+## 7. Generičnost — izmereno, ne tvrđeno
+
+Drugi domen (**IT podrška**, 80 prijava) uveden je nad zamrznutim sistemom, bez
+ijednog podešavanja na njemu.
+
+| Šta | Mera |
+|---|---|
+| Sloj obrade zahteva — modeli, pravila, validacija, alati, confidence, sva tri sistema, LLM sloj | **0 izmenjenih linija** |
+| IT-specifičnih pojmova dodatih u `src/` | **0** |
+| Domenska konfiguracija | 242 linije YAML |
+| Profil generisanja skupa | 105 linija YAML |
+
+| Agentski sistem | nabavka (n=240) | IT podrška (n=80) |
+|---|---|---|
+| Kategorija | 1.000 | 0.963 |
+| Prioritet | 0.933 | 0.800 |
+| Služba | 0.971 | 0.963 |
+| **Tačna odluka** | **0.908** | **0.787** |
+
+Obrazac se ponavlja: i na drugom domenu Sistem B ima pristojnu kategoriju ali
+propada na poslovnoj odluci (0.200).
+
+**Prenos je otkrio pravu grešku.** Sloj merenja je imao ukucana imena polja
+prema primarnom domenu (`item`, `catalog_id`). U novom domenu ta polja se zovu
+`issue` i `service_id`, pa se opis problema poredio doslovno umesto preko šifre
+i nijedan primer nije mogao biti potpuno tačan. Imena se sada čitaju iz
+konfiguracije. Posle ispravke rezultati primarnog domena su **nepromenjeni**,
+što potvrđuje da je izmena uklonila pretpostavku a nije pomerila merenje.
+
+To je i svrha drugog domena: otkriti pretpostavke koje nijedan test na prvom
+domenu ne može da vidi.
+
+---
+
+## 8. Reproduktivnost i nedeterminizam
+
+Test skup je obrađen **dva puta**, nezavisno.
+
+| Sistem | Najveća razlika između prolaza |
+|---|---|
+| A — rule-based | **0.000** na svim ciljevima |
+| B — direktan LLM | 0.025 |
+| C — agentski | 0.021 |
+
+Baseline daje identične brojeve, čime je njegov determinizam dokazan a ne samo
+tvrđen. Kod sistema sa jezičkim modelom razlike su manje od širine intervala
+poverenja, pa zaključci ne zavise od pojedinačnog prolaza.
+
+Između dva prolaza menjani su samo obračun troška i jedan propust u okidačima
+ljudske provere. **Nijedan prompt, pravilo ni konfiguracija koja utiče na
+odluke nije diran**, niti je bilo kakvo podešavanje rađeno prema test skupu.
+
+Svako pokretanje ostavlja `manifest.json` sa verzijom skupa, konfiguracije i
+promptova, modelom i parametrima, seed-om, datumom i git commit-om — uz oznaku
+ako radno stablo nije bilo čisto.
+
+---
+
+## 9. Ograničenja
+
+Navode se jer bez njih rezultati deluju jači nego što jesu.
+
+1. **Sintetički skup.** Tekstove je pisao jezički model iz unapred izračunatih
+   činjenica. Oznake su tačne po konstrukciji, ali jezik nije uzorak stvarne
+   prepiske. Generator je drugi model od onog koji se evaluira, čime je smanjena
+   — ne i uklonjena — mogućnost da model prepoznaje sopstveni stil.
+2. **Prioritet i služba su definisani pravilima.** Sistem C ih računa istim
+   mehanizmom kojim je izračunat i tačan odgovor, pa meri kvalitet izdvajanja
+   propagiran kroz pravila. To je namerno i objašnjeno u docs/03, ali se mora
+   navesti pri tumačenju njegove prednosti.
+3. **Jedan izvođač u merenju ručne obrade**, uzorak od 25 zahteva.
+4. **Jedan jezički model** u glavnom eksperimentu. Poređenje više modela nije
+   sprovedeno.
+5. **Drugi domen nije podešavan** — njegovi rezultati su donja granica onoga
+   što bi se postiglo uz podešavanje.
+6. **Trošak razvoja nije u ekonomskoj analizi.**
+
+---
+
+## 10. Odgovori na istraživačka pitanja
+
+| RQ | Odgovor |
+|---|---|
+| **RQ1** — koliko je agentski workflow tačniji | Tačna odluka 0.908 naspram 0.654 (baseline) i 0.133 (direktan LLM); sve razlike značajne, intervali se ne preklapaju |
+| **RQ2** — koliki je doprinos agentskog sloja | Uz **isti prompt za izdvajanje** i praktično isti kvalitet izdvajanja, odluka ide sa 0.133 na 0.908. Cela razlika je pripisiva determinističkom sloju |
+| **RQ3** — vredi li skor pouzdanosti | Za ispravnost odluke da, ali skromno: 0.908 → 0.921 pri 63% pokrivenosti. Za najstrožu meru ne — kriva je ravna, i to se prijavljuje kao nalaz |
+| **RQ4** — da li je sistem generičan | Da: 0 izmenjenih linija u sloju obrade, 242 linije konfiguracije, tačna odluka 0.787 na domenu bez ijednog podešavanja |
+| **RQ5** — isplativost | 85% uštede pri svim scenarijima; prelomna tačka 9.6 s naspram izmerenih 38.2 s. Parametri označeni kao pretpostavka su pokriveni analizom osetljivosti ±50% |

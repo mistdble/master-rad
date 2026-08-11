@@ -21,10 +21,34 @@ industrijskom sistemu.** Drugi domen (IT podrška) služi kao dokaz generičnost
 | [docs/02-arhitektura.md](docs/02-arhitektura.md) | Komponente, tok obrade, Pydantic modeli, konfiguracioni model, UML plan |
 | [docs/03-eksperimentalni-dizajn.md](docs/03-eksperimentalni-dizajn.md) | Metodologija sintetičkog dataseta, metrike, statistička obrada, tehno-ekonomska analiza |
 | [docs/04-roadmap.md](docs/04-roadmap.md) | Obim rada, faze, procene, rizici, pravila razvoja |
+| [docs/05-rezultati.md](docs/05-rezultati.md) | **Rezultati, zaključci, ograničenja i odgovori na istraživačka pitanja** |
 
-## Status
+UML dijagrami su u [docs/uml/](docs/uml/). Dijagram toka obrade se **generiše iz koda**,
+pa ne može da se raziđe sa implementacijom.
 
-Faza 0 (priprema okruženja) — završena. Sledeća: Faza 4 (Pydantic modeli i domenska konfiguracija).
+---
+
+## Glavni rezultat
+
+Test skup od 240 zahteva koje nijedan sistem nije video tokom podešavanja:
+
+| | A — rule-based | B — direktan LLM | C — agentski |
+|---|---|---|---|
+| Kategorija | 0.988 | 0.887 | **1.000** |
+| Prioritet | 0.787 | 0.283 | **0.933** |
+| Služba | 0.804 | 0.346 | **0.971** |
+| **Tačna odluka** | 0.654 | 0.133 | **0.908** |
+| Vreme po zahtevu (medijana) | 846 ms | 5376 ms | 4364 ms |
+| Cena po zahtevu | $0 | $0.000738 | $0.000593 |
+
+Sistemi B i C **izdvajaju podatke podjednako dobro** (micro 0.884 naspram 0.853) i dele
+doslovno isti prompt za izdvajanje. Razlika na odlukama — 0.133 naspram 0.908 — pripisiva je
+isključivo determinističkom sloju: alatima, poslovnim pravilima i validaciji.
+
+Generičnost je izmerena, ne tvrđena: prenos na drugi domen (IT podrška) zahtevao je
+**0 izmenjenih linija** u sloju obrade zahteva i 242 linije YAML konfiguracije.
+
+Detalji, intervali poverenja, ograničenja i tehno-ekonomska analiza: [docs/05-rezultati.md](docs/05-rezultati.md).
 
 ---
 
@@ -63,6 +87,44 @@ pokreću. Za njih:
 
 ```bash
 pytest -m live
+```
+
+### Ponavljanje eksperimenta
+
+Redosled je bitan: referentni podaci, pa specifikacije, pa tekstovi, pa obrada.
+
+```bash
+python scripts/generate_reference_data.py --seed 42
+```
+
+```bash
+python scripts/generate_dataset.py --profile config/datasets/industrial_procurement_v1.yaml
+```
+
+```bash
+python scripts/render_dataset.py --specs data/synthetic/procurement_specs_v1.0.0.jsonl
+```
+
+```bash
+python scripts/run_experiment.py --dataset data/synthetic/procurement_v1.0.0.jsonl --systems rule_based,direct_llm,agentic --split test --concurrency 6
+```
+
+```bash
+python scripts/techno_economic.py --system agentic --domain industrial_procurement
+```
+
+```bash
+python scripts/make_figures.py
+```
+
+Koraci koji zovu jezički model (`render_dataset.py` i sistemi B i C) traže `.env` sa
+ključem. Ostali rade bez njega. Ceo prolaz košta oko **0.5 USD**.
+
+Metrike se mogu preračunati bez ijednog novog poziva modela — korisno kada se promeni
+način merenja:
+
+```bash
+python scripts/recompute_metrics.py
 ```
 
 ---

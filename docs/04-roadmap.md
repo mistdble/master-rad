@@ -77,11 +77,14 @@ Procene su u radnim danima za jednu osobu sa delimičnim angažovanjem. Svaka fa
 | **6** | System A (rule-based baseline) + alati + confidence za A | 2 | A obrađuje ceo dev skup i vraća validan `ProcessingResult` |
 | **7** | `LLMProvider` + OpenAI implementacija + `MockProvider` · dinamička šema · extraction prompt v1 · System B | 3 | B obrađuje dev skup; retry i greške pokriveni testovima sa mock-om |
 | **8** | Čvorovi (`nodes.py`) · LangGraph graf · alati u toku · HITL gate · System C | 4–5 | C obrađuje dev skup; graf se renderuje u Mermaid; `SimpleRunner` daje isti rezultat |
-| **9** | Evaluation framework: runner, metrike, CI, testovi značajnosti, izveštaj | 3 | Metrike izračunate nad dev skupom za sva tri sistema |
-| **10** | Zamrzavanje, glavni eksperiment nad test skupom, varijansa, drugi domen, adversarijalni skup | 2 | `results/runs/<ts>/` kompletan i reproduktivan |
-| **11** | Tehno-ekonomska analiza + mikro-eksperiment ručne obrade + sensitivity | 2 | `techno_economic.py` proizvodi tabele i figure iz izmerenih vrednosti |
-| **12** | Figure · UML (4 dijagrama, iz koda) · README · dokumentacija rezultata i zaključaka | 4–5 | Dijagrami odgovaraju kodu; svaka figura u radu ima izvor u `results/` |
+| **9** ✅ | Evaluation framework: runner, metrike, CI, testovi značajnosti, izveštaj | 3 | ✅ metrike, bootstrap CI, McNemar, risk–coverage; preračun bez poziva modela |
+| **10** ✅ | Zamrzavanje, glavni eksperiment, varijansa, drugi domen | 2 | ✅ dva prolaza kroz test skup (varijansa ≤ 0.025), dva domena |
+| **11** ✅ | Tehno-ekonomska analiza + mikro-eksperiment ručne obrade + sensitivity | 2 | ✅ 38.2 s izmereno, ušteda 85%, prelomna tačka 9.6 s |
+| **12** ✅ | Figure · UML · README · dokumentacija rezultata | 4–5 | ✅ 8 figura iz rezultata, 4 UML dijagrama, [docs/05](05-rezultati.md) |
 | **13** | *(opciono)* Streamlit | 1–2 | Unos zahteva → rezultat → razlog za human review |
+
+**Preostalo iz opcione liste:** adversarijalni skup za prompt injection (mehanizam i
+testovi postoje, ciljani skup nije napravljen), poređenje dva modela, i Streamlit.
 
 **Ukupno obavezno:** ~28–31 radni dan. Sa opcionim stavkama 1–4: ~33–36.
 

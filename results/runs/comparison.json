@@ -14,25 +14,25 @@
   "rule_based_vs_agentic": {
     "n_paired": 80,
     "only_first_correct": 0,
-    "only_second_correct": 0,
-    "p_value": 1.0,
-    "significant_at_005": false,
-    "note": "Sistemi se ne razlikuju ni na jednom zahtevu.",
+    "only_second_correct": 7,
+    "n_disagreements": 7,
+    "p_value": 0.015625,
+    "significant_at_005": true,
     "fully_correct_rate": {
       "rule_based": 0.0,
-      "agentic": 0.0
+      "agentic": 0.0875
     }
   },
   "direct_llm_vs_agentic": {
     "n_paired": 80,
     "only_first_correct": 0,
-    "only_second_correct": 0,
-    "p_value": 1.0,
-    "significant_at_005": false,
-    "note": "Sistemi se ne razlikuju ni na jednom zahtevu.",
+    "only_second_correct": 7,
+    "n_disagreements": 7,
+    "p_value": 0.015625,
+    "significant_at_005": true,
     "fully_correct_rate": {
       "direct_llm": 0.0,
-      "agentic": 0.0
+      "agentic": 0.0875
     }
   }
 }

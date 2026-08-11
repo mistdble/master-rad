@@ -1,0 +1,29 @@
+{
+  "run_id": "20260811-194430",
+  "system": "direct_llm",
+  "created_at": "2026-08-11T19:46:00",
+  "git_commit": "f5fbbc314a92c6affbfb540ab26926a645cd6514-izmenjeno",
+  "dataset": {
+    "name": "it_support_v1.0.0",
+    "version": "1.0.0",
+    "n": 80
+  },
+  "domain": {
+    "name": "it_support",
+    "version": "1.0.0"
+  },
+  "prompts": {
+    "decision": "extraction_v1+decision_v1"
+  },
+  "model": {
+    "provider": "openai",
+    "name": "gpt-5-mini",
+    "reasoning_effort": "minimal",
+    "temperature": null
+  },
+  "seed": 42,
+  "concurrency": 6,
+  "python": "3.12.13",
+  "notes": "drugi domen, revidirana verzija koda",
+  "determinism_note": "Jezicki model nije potpuno deterministican ni pri istim parametrima. Varijansa se meri ponovljenim pokretanjem na poduzorku (docs/03, sekcija 3.2)."
+}

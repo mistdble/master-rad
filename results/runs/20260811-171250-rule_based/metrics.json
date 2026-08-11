@@ -283,6 +283,13 @@
         "ci_high": 0.7208333333333333,
         "n": 240,
         "n_resamples": 1000
+      },
+      "required_fields_correct_rate": {
+        "mean": 0.5,
+        "ci_low": 0.44166666666666665,
+        "ci_high": 0.5666666666666667,
+        "n": 240,
+        "n_resamples": 1000
       }
     },
     "risk_coverage": {

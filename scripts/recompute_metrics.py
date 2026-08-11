@@ -54,6 +54,9 @@ def prepravi(dir_pokretanja: Path, seed: int = 42) -> dict:
         "extraction_accuracy": bootstrap_ci([o.extraction_accuracy for o in ocene], seed=seed),
         "fully_correct_rate": bootstrap_ci([o.fully_correct for o in ocene], seed=seed),
         "decision_correct_rate": bootstrap_ci([o.decision_correct for o in ocene], seed=seed),
+        "required_fields_correct_rate": bootstrap_ci(
+            [o.required_fields_correct for o in ocene], seed=seed
+        ),
     }
     mere["risk_coverage"] = risk_coverage_all(ocene)
 
