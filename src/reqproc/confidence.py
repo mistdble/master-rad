@@ -152,6 +152,15 @@ def _alat_bez_pogotka(result: ProcessingResult) -> bool:
     return any(p.ok and not p.skipped and not p.matched for p in result.enrichment.tool_calls)
 
 
+def _bilo_koja_greska(result: ProcessingResult) -> bool:
+    """Opšti okidač — bilo koji nalaz težine „error".
+
+    Postoji zato što nabrajanje pojedinačnih slučajeva neizbežno ostane
+    nepotpuno: predugačak ulaz je prvo nabrajanje propustilo.
+    """
+    return result.validation.has_errors
+
+
 OKIDACI: dict[str, Callable[[ProcessingResult], bool]] = {
     "missing_required_fields": _nedostaju_obavezna,
     "unknown_category": _nepoznata_kategorija,
@@ -160,6 +169,7 @@ OKIDACI: dict[str, Callable[[ProcessingResult], bool]] = {
     "injection_suspected": _sumnja_na_injekciju,
     "tool_failure": _otkaz_alata,
     "tool_no_match": _alat_bez_pogotka,
+    "validation_error": _bilo_koja_greska,
 }
 
 

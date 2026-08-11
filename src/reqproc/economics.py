@@ -31,8 +31,19 @@ class ModelPrice(BaseModel):
     # upotrebljiva u radu.
     checked_on: date
 
-    def cost(self, tokens_in: int, tokens_out: int) -> float:
-        return (tokens_in * self.input_per_1m + tokens_out * self.output_per_1m) / 1_000_000
+    def cost(self, tokens_in: int, tokens_out: int, tokens_cached: int = 0) -> float:
+        """Trošak poziva, uz zaseban obračun keširanog dela ulaza.
+
+        Keširani ulaz se naplaćuje oko deset puta jeftinije. Izmereno na ovom
+        zadatku: posle prvog poziva oko 96% ulaza dolazi iz keša, pa bi bez tog
+        obračuna prijavljeni trošak bio otprilike dvostruko veći od stvarnog.
+        """
+        kesirano = min(max(tokens_cached, 0), tokens_in)
+        cena_kesa = self.cached_input_per_1m if self.cached_input_per_1m is not None else self.input_per_1m
+        svez = tokens_in - kesirano
+        return (
+            svez * self.input_per_1m + kesirano * cena_kesa + tokens_out * self.output_per_1m
+        ) / 1_000_000
 
 
 class TeaParams(BaseModel):
@@ -82,10 +93,12 @@ class Economics(BaseModel):
                 return cena
         return None
 
-    def cost_of(self, model: str, tokens_in: int, tokens_out: int) -> float:
+    def cost_of(
+        self, model: str, tokens_in: int, tokens_out: int, tokens_cached: int = 0
+    ) -> float:
         """Trošak poziva; nepoznat model daje nulu, ali se to vidi u manifestu."""
         cena = self.price_for(model)
-        return cena.cost(tokens_in, tokens_out) if cena else 0.0
+        return cena.cost(tokens_in, tokens_out, tokens_cached) if cena else 0.0
 
 
 def load_economics(path: str | Path) -> Economics:

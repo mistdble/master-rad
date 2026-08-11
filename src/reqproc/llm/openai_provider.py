@@ -90,12 +90,21 @@ class OpenAIProvider:
         return argumenti
 
     @staticmethod
-    def _tokeni(odgovor) -> tuple[int, int]:
+    def _tokeni(odgovor) -> tuple[int, int, int]:
+        """Vraca (ulazni, izlazni, kesirani ulazni).
+
+        Kesirani deo se naplacuje znatno jeftinije. Izmereno na ovom zadatku:
+        posle prvog poziva oko 96 odsto ulaza dolazi iz kesa, pa bi bez ovog
+        podatka trosak bio prijavljen dvostruko veci nego sto jeste.
+        """
         upotreba = getattr(odgovor, "usage", None)
         if upotreba is None:
-            return 0, 0
-        return int(getattr(upotreba, "input_tokens", 0) or 0), int(
-            getattr(upotreba, "output_tokens", 0) or 0
+            return 0, 0, 0
+        detalji = getattr(upotreba, "input_tokens_details", None)
+        return (
+            int(getattr(upotreba, "input_tokens", 0) or 0),
+            int(getattr(upotreba, "output_tokens", 0) or 0),
+            int(getattr(detalji, "cached_tokens", 0) or 0),
         )
 
     def _nepodrzana_temperatura(self, greska: Exception) -> bool:
@@ -115,7 +124,7 @@ class OpenAIProvider:
         pocetak = time.perf_counter()
         poruka = user
         poslednja_greska: str | None = None
-        ukupno_ulaz = ukupno_izlaz = 0
+        ukupno_ulaz = ukupno_izlaz = ukupno_kes = 0
 
         pokusaj = 0
         while pokusaj <= self.max_retries:
@@ -140,9 +149,10 @@ class OpenAIProvider:
                     continue
                 break
 
-            ulaz, izlaz = self._tokeni(odgovor)
+            ulaz, izlaz, kes = self._tokeni(odgovor)
             ukupno_ulaz += ulaz
             ukupno_izlaz += izlaz
+            ukupno_kes += kes
 
             razrada = getattr(odgovor, "output_parsed", None)
             if razrada is not None:
@@ -152,6 +162,7 @@ class OpenAIProvider:
                     model=self.model,
                     tokens_in=ukupno_ulaz,
                     tokens_out=ukupno_izlaz,
+                    tokens_cached=ukupno_kes,
                     duration_ms=(time.perf_counter() - pocetak) * 1000,
                     attempts=pokusaj,
                     first_try_valid=pokusaj == 1,
@@ -170,6 +181,7 @@ class OpenAIProvider:
             model=self.model,
             tokens_in=ukupno_ulaz,
             tokens_out=ukupno_izlaz,
+            tokens_cached=ukupno_kes,
             duration_ms=(time.perf_counter() - pocetak) * 1000,
             attempts=max(1, pokusaj),
             first_try_valid=False,
@@ -189,12 +201,13 @@ class OpenAIProvider:
                 error=f"{type(e).__name__}: {e}",
             )
 
-        ulaz, izlaz = self._tokeni(odgovor)
+        ulaz, izlaz, kes = self._tokeni(odgovor)
         return LLMResponse(
             text=getattr(odgovor, "output_text", None),
             provider=self.name,
             model=self.model,
             tokens_in=ulaz,
             tokens_out=izlaz,
+            tokens_cached=kes,
             duration_ms=(time.perf_counter() - pocetak) * 1000,
         )

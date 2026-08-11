@@ -71,6 +71,7 @@ class DirectLLMProcessor:
             llm_calls=1,
             tokens_in=odgovor.tokens_in,
             tokens_out=odgovor.tokens_out,
+            tokens_cached=odgovor.tokens_cached,
             retries=max(0, odgovor.attempts - 1),
             errors=[odgovor.error] if odgovor.error else [],
         )

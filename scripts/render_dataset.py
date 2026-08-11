@@ -1,4 +1,4 @@
-﻿"""Generisanje tekstova zahteva iz specifikacija — korak 3 i 4 metodologije.
+"""Generisanje tekstova zahteva iz specifikacija — korak 3 i 4 metodologije.
 
 Ulaz su specifikacije koje je proizveo `generate_dataset.py`: činjenice i
 **već izračunate tačne oznake**. Ovde jezički model dobija jedini zadatak koji

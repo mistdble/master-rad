@@ -1,4 +1,4 @@
-﻿# ===========================================================================
+# ===========================================================================
 # DOMENSKI SLOJ — nabavka materijala, potrošnog materijala i rezervnih delova
 #
 # Ovo je JEDINO mesto gde postoji domenska logika. Programski kod u src/reqproc
@@ -287,6 +287,9 @@ review_policy:
     - schema_invalid_after_retries
     - injection_suspected
     - tool_no_match
+    # Opsti okidac: bilo koji nalaz tezine error. Nabrajanje pojedinacnih
+    # slucajeva je propustilo predugacak ulaz, koji je time prolazio bez provere.
+    - validation_error
 
 # ---------------------------------------------------------------------------
 # Rule-based baseline (Sistem A)

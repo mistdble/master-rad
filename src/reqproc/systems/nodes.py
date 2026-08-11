@@ -1,4 +1,4 @@
-﻿"""Čvorovi agentskog workflow-a (Sistem C).
+"""Čvorovi agentskog workflow-a (Sistem C).
 
 Svaki čvor je funkcija oblika `(stanje) -> izmene stanja`. **Nijedan ne uvozi
 LangGraph.** To je namerno: čvorovi se testiraju pojedinačno i mogu se izvršiti
@@ -141,6 +141,7 @@ class Nodes:
         trag.llm_calls += 1
         trag.tokens_in += odgovor.tokens_in
         trag.tokens_out += odgovor.tokens_out
+        trag.tokens_cached += odgovor.tokens_cached
         trag.retries += max(0, odgovor.attempts - 1)
         if odgovor.error:
             trag.errors.append(odgovor.error)
@@ -181,6 +182,7 @@ class Nodes:
         trag.llm_calls += 1
         trag.tokens_in += odgovor.tokens_in
         trag.tokens_out += odgovor.tokens_out
+        trag.tokens_cached += odgovor.tokens_cached
         if odgovor.error:
             trag.errors.append(odgovor.error)
 

@@ -1,4 +1,4 @@
-﻿"""Generisanje figura za master rad iz izvršenih eksperimenata.
+"""Generisanje figura za master rad iz izvršenih eksperimenata.
 
 Svaka figura se pravi isključivo iz zapisanih rezultata — nijedan broj se ne
 unosi ručno. Time je zagarantovano da ono što stoji u radu odgovara onome što

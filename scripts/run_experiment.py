@@ -115,6 +115,17 @@ def main() -> None:
     )
     primeri: list[DatasetExample] = read_examples(putanja_skupa)
 
+    # Skup i domen se moraju poklapati. Bez ove provere bi se skup jednog
+    # domena tiho obradio pravilima drugog i dao brojeve koji izgledaju
+    # uverljivo a ne znače ništa. Ista greška se već dogodila u analizi
+    # troškova, pa se ovde hvata pri startu.
+    strani = {p.domain for p in primeri} - {domen.domain}
+    if strani:
+        raise SystemExit(
+            f"Skup sadrži zahteve iz domena {sorted(strani)}, a učitana je "
+            f"konfiguracija domena '{domen.domain}'. Zadati --domain koji odgovara skupu."
+        )
+
     if argumenti.split:
         primeri = [p for p in primeri if p.split == argumenti.split]
     if argumenti.limit:

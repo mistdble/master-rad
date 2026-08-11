@@ -1,4 +1,4 @@
-﻿"""Tehno-ekonomska analiza: koliko automatizacija štedi i pod kojim uslovima.
+"""Tehno-ekonomska analiza: koliko automatizacija štedi i pod kojim uslovima.
 
     Rucno    = N × t_rucno × c_rada
     Auto     = N × (c_modela + c_infrastrukture) + N × udeo_provere × t_provere × c_rada

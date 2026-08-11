@@ -107,6 +107,15 @@ class DatasetProfile(BaseModel):
                 f"zbir problematičnih slučajeva ({ukupno_teskih}) premašuje "
                 f"veličinu dataseta ({self.size})"
             )
+
+        # Greška u imenu transformacije bi inače pukla tek usred generisanja,
+        # pošto je već potrošeno vreme i novac na pozive modela.
+        nepoznate = set(self.noise_operations) - set(NOISE_OPERATIONS)
+        if nepoznate:
+            raise ValueError(
+                f"nepoznate transformacije teksta: {sorted(nepoznate)}. "
+                f"Dostupne: {sorted(NOISE_OPERATIONS)}"
+            )
         return self
 
 

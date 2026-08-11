@@ -214,6 +214,8 @@ class RunTrace(BaseModel):
     llm_calls: int = 0
     tokens_in: int = 0
     tokens_out: int = 0
+    # Ulazni tokeni procitani iz kesa provajdera; naplacuju se jeftinije.
+    tokens_cached: int = 0
     estimated_cost_usd: float = 0.0
     retries: int = 0
     errors: list[str] = Field(default_factory=list)

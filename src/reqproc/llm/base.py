@@ -27,6 +27,9 @@ class LLMResponse(BaseModel):
     model: str = ""
     tokens_in: int = 0
     tokens_out: int = 0
+    # Deo ulaznih tokena koji je procitan iz kesa provajdera. Naplacuje se
+    # znatno jeftinije, pa bez ovog podatka trosak ispada dvostruko veci.
+    tokens_cached: int = 0
     duration_ms: float = 0.0
 
     attempts: int = 1
@@ -37,9 +40,18 @@ class LLMResponse(BaseModel):
     def ok(self) -> bool:
         return self.error is None
 
-    def cost_usd(self, cena_ulaz_po_milion: float, cena_izlaz_po_milion: float) -> float:
+    def cost_usd(
+        self,
+        cena_ulaz_po_milion: float,
+        cena_izlaz_po_milion: float,
+        cena_kesiranog_po_milion: float | None = None,
+    ) -> float:
+        kesirano = self.tokens_cached if cena_kesiranog_po_milion is not None else 0
+        svez = self.tokens_in - kesirano
         return (
-            self.tokens_in * cena_ulaz_po_milion + self.tokens_out * cena_izlaz_po_milion
+            svez * cena_ulaz_po_milion
+            + kesirano * (cena_kesiranog_po_milion or 0.0)
+            + self.tokens_out * cena_izlaz_po_milion
         ) / 1_000_000
 
 

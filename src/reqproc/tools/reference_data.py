@@ -228,7 +228,15 @@ def run_tools(config: DomainConfig, cinjenice: dict[str, Any]) -> Enrichment:
     Returns:
         `Enrichment` sa prikupljenim činjenicama i zapisima svih poziva.
     """
-    base_dir = config.base_dir or Path.cwd()
+    if config.base_dir is None:
+        # Tiho vraćanje na tekući direktorijum bi čitalo pogrešne tabele ili
+        # nijednu, a rezultat bi izgledao kao da alati prosto nisu našli ništa.
+        raise ToolError(
+            "Konfiguracija nema 'base_dir' — učitati je preko load_domain_config, "
+            "koji ga postavlja prema lokaciji YAML fajla."
+        )
+
+    base_dir = config.base_dir
     prikupljeno: dict[str, Any] = {}
     pozivi: list[ToolCallRecord] = []
 

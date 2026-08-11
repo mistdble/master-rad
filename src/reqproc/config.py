@@ -43,6 +43,10 @@ REVIEW_TRIGGERS: frozenset[str] = frozenset(
         "injection_suspected",
         "tool_failure",
         "tool_no_match",
+        # Opšti okidač: bilo koji nalaz težine „error". Postoji da nabrajanje
+        # pojedinačnih slučajeva ne bi moralo da bude potpuno — prvo nabrajanje
+        # je propustilo predugačak ulaz, koji je time prolazio bez provere.
+        "validation_error",
     }
 )
 

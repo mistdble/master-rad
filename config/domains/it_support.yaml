@@ -1,4 +1,4 @@
-﻿# ===========================================================================
+# ===========================================================================
 # DRUGI DOMEN — prijave kvarova i zahtevi IT podrške
 #
 # Postoji da bi tvrdnja o generičnosti bila proverena, a ne samo izrečena.
@@ -197,6 +197,9 @@ review_policy:
     - schema_invalid_after_retries
     - injection_suspected
     - tool_no_match
+    # Opsti okidac: bilo koji nalaz tezine error. Nabrajanje pojedinacnih
+    # slucajeva je propustilo predugacak ulaz, koji je time prolazio bez provere.
+    - validation_error
 
 baseline:
   min_match_score: 0.55

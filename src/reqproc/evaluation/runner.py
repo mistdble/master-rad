@@ -95,10 +95,20 @@ def efficiency_stats(rezultati: list[ProcessingResult], ekonomija: Economics) ->
     trajanja = np.array([r.trace.total_ms for r in rezultati])
     ulazni = sum(r.trace.tokens_in for r in rezultati)
     izlazni = sum(r.trace.tokens_out for r in rezultati)
+    kesirani = sum(r.trace.tokens_cached for r in rezultati)
     model = rezultati[0].trace.model
 
     trosak = sum(
-        ekonomija.cost_of(r.trace.model, r.trace.tokens_in, r.trace.tokens_out) for r in rezultati
+        ekonomija.cost_of(
+            r.trace.model, r.trace.tokens_in, r.trace.tokens_out, r.trace.tokens_cached
+        )
+        for r in rezultati
+    )
+    # Trošak bez keširanja — pokazuje koliko keširanje zaista donosi i služi
+    # kao konzervativna gornja granica u tehno-ekonomskoj analizi.
+    trosak_bez_kesa = sum(
+        ekonomija.cost_of(r.trace.model, r.trace.tokens_in, r.trace.tokens_out)
+        for r in rezultati
     )
 
     return {
@@ -114,8 +124,12 @@ def efficiency_stats(rezultati: list[ProcessingResult], ekonomija: Economics) ->
         "llm_calls_per_request": float(np.mean([r.trace.llm_calls for r in rezultati])),
         "tokens_in": ulazni,
         "tokens_out": izlazni,
+        "tokens_cached": kesirani,
+        "cache_hit_rate": round(kesirani / ulazni, 4) if ulazni else 0.0,
         "cost_usd_total": round(trosak, 6),
         "cost_usd_per_request": round(trosak / len(rezultati), 8),
+        "cost_usd_total_without_cache": round(trosak_bez_kesa, 6),
+        "cost_usd_per_request_without_cache": round(trosak_bez_kesa / len(rezultati), 8),
         "price_source": (
             ekonomija.price_for(model).source if ekonomija.price_for(model) else "nepoznat model"
         ),

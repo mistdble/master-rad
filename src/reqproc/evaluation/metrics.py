@@ -1,4 +1,4 @@
-﻿"""Metrike za poređenje sistema.
+"""Metrike za poređenje sistema.
 
 Sva tri sistema vraćaju isti tip rezultata, pa jedan modul meri sve. To nije
 samo pogodnost — da svaki sistem ima svoj način merenja, poređenje ne bi bilo
