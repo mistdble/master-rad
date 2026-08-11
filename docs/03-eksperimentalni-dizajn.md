@@ -220,16 +220,28 @@ ponovo i to se navodi u radu. Selektivno prepravljanje pojedinačnih rezultata n
 
 ## 8. Figure (samo one koje nose informaciju)
 
-| # | Figura | Nosi |
-|---|--------|------|
-| 1 | Confusion matrix kategorije — po sistemu (3 panela) | gde tačno greše |
-| 2 | Macro-F1 po ciljevima × sistem, sa CI barovima | glavni rezultat |
-| 3 | Per-class F1 za kategoriju | efekat neizbalansiranosti |
-| 4 | Ordinalna greška prioriteta (histogram −3…+3) | tip greške, ne samo količina |
-| 5 | Risk–coverage kriva | vrednost confidence mehanizma |
-| 6 | Vreme obrade: boxplot po sistemu | efikasnost sa repovima |
-| 7 | Cena po zahtevu i ukupna po scenariju | ekonomija |
-| 8 | Ušteda po scenariju + sensitivity | zaključak TEA |
-| 9 | Rezultati: primarni vs drugi domen | dokaz generičnosti |
+| # | Figura | Nosi | Status |
+|---|--------|------|--------|
+| 1 | Confusion matrix **prioriteta** — po sistemu (3 panela) | gde tačno greše | ✅ |
+| 2 | Tačnost po ciljevima × sistem, sa CI barovima | glavni rezultat | ✅ |
+| 3 | Per-class F1 za **prioritet** | efekat neizbalansiranosti | ✅ |
+| 4 | Ordinalna greška prioriteta | tip greške, ne samo količina | ✅ |
+| 5 | Risk–coverage kriva | vrednost confidence mehanizma | ✅ |
+| 6 | Vreme obrade: boxplot po sistemu | efikasnost sa repovima | ✅ |
+| 7 | Ušteda po scenariju + sensitivity | zaključak TEA | čeka merenje |
+| 8 | Rezultati: primarni vs drugi domen | dokaz generičnosti | čeka drugi domen |
 
-Devet figura je gornja granica. Sve preko toga je punjenje.
+**Odstupanje od prvobitnog plana:** figure 1 i 3 prikazuju prioritet umesto
+kategorije. Razlog: na kategoriji su rezultati 0.99 / 0.91 / 0.99, pa figura ne
+bi nosila informaciju. Prioritet je cilj na kome se sistemi zaista razilaze.
+Brojke za kategoriju ostaju u tabeli.
+
+Osam figura je gornja granica. Sve preko toga je punjenje.
+
+### 8.1 Kako se prave
+
+`scripts/make_figures.py` čita isključivo zapisane rezultate — nijedan broj se
+ne unosi ručno. Boje su prva tri slota referentne palete, proverene na
+razdvojivost i pri poremećajima vida u boji; sistem uvek ima istu boju u svakoj
+figuri. Uz svaki stubić stoji ispisana vrednost, pa identitet i veličina nikad
+ne zavise samo od boje.
