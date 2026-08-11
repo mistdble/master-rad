@@ -74,7 +74,7 @@ def _bez_okvira(ax, ostavi=("left", "bottom")) -> None:
 # --- učitavanje --------------------------------------------------------------
 
 
-def ucitaj(koren: Path, domen: str = "industrial_procurement") -> tuple[dict, dict]:
+def ucitaj(koren: Path, domen: str = "industrial_procurement", model: str = "gpt-5-mini") -> tuple[dict, dict]:
     """Vraća (metrike po sistemu, ocene po zahtevu po sistemu) za poslednji prolaz."""
     mere, ocene = {}, {}
     for sistem in REDOSLED:
@@ -82,6 +82,7 @@ def ucitaj(koren: Path, domen: str = "industrial_procurement") -> tuple[dict, di
             k for k in sorted(koren.glob(f"*-{sistem}"))
             if (k / "manifest.json").is_file()
             and json.loads((k / "manifest.json").read_text(encoding="utf-8"))["domain"]["name"] == domen
+            and json.loads((k / "manifest.json").read_text(encoding="utf-8"))["model"]["name"] in (model, "rule_based")
         ]
         if not kandidati:
             continue
@@ -411,6 +412,69 @@ def f8_covek_naspram_sistema(mere: dict, izlaz: Path) -> None:
     sacuvaj(fig, izlaz, "f8-covek-naspram-sistema.png")
 
 
+def f9_poredjenje_modela(koren: Path, izlaz: Path) -> None:
+    """Odnos cene i kvaliteta: da li jeftiniji model ostaje upotrebljiv.
+
+    Raspored tačaka je pravi oblik za kompromis dve veličine — svaka tačka je
+    jedna kombinacija sistema i modela, pa se odmah vidi ko dobija više za manje.
+    """
+    tacke = []
+    for d in sorted(koren.glob("*")):
+        manifest = d / "manifest.json"
+        if not manifest.is_file() or not (d / "metrics.json").is_file():
+            continue
+        mf = json.loads(manifest.read_text(encoding="utf-8"))
+        if mf["domain"]["name"] != "industrial_procurement" or mf["dataset"]["n"] != 240:
+            continue
+        model = mf["model"]["name"]
+        if model not in ("gpt-5-mini", "gpt-5-nano"):
+            continue
+        m = json.loads((d / "metrics.json").read_text(encoding="utf-8"))
+        tacke.append(
+            {
+                "sistem": mf["system"],
+                "model": model,
+                "cena": m["efficiency"]["cost_usd_per_request"],
+                "tacnost": m["metrics"]["end_to_end"]["decision_correct_rate"],
+            }
+        )
+    if len(tacke) < 2:
+        print("  (f9 preskocena — nema poredjenja modela)")
+        return
+
+    # Zadrzava se poslednji rezultat po kombinaciji sistema i modela.
+    jedinstvene = {(t["sistem"], t["model"]): t for t in tacke}
+
+    fig, ax = plt.subplots(figsize=(7.4, 4.4))
+    oblik = {"gpt-5-mini": "o", "gpt-5-nano": "s"}
+
+    for (sistem, model), t in jedinstvene.items():
+        ax.scatter(t["cena"], t["tacnost"], s=130, marker=oblik[model],
+                   color=BOJA[sistem], edgecolor=PODLOGA, linewidth=1.8, zorder=3)
+        ax.annotate(f"  {NAZIV[sistem].split(' — ')[0]} · {model.replace('gpt-5-', '')}",
+                    (t["cena"], t["tacnost"]), fontsize=8, color=SEKUNDARNO,
+                    va="center", ha="left")
+
+    # Linija koja spaja isti sistem sa dva modela — pokazuje koliko se gubi.
+    for sistem in REDOSLED:
+        par = [jedinstvene.get((sistem, m)) for m in ("gpt-5-nano", "gpt-5-mini")]
+        if all(par):
+            ax.plot([p["cena"] for p in par], [p["tacnost"] for p in par],
+                    color=BOJA[sistem], linewidth=1.4, alpha=0.45, zorder=2)
+
+    ax.set_xscale("log")
+    ax.set_xlim(5e-5, 4e-3)
+    ax.set_ylim(0, 1.02)
+    ax.set_xlabel("cena po zahtevu (USD, logaritamska skala)")
+    ax.set_ylabel("tačnost odluke")
+    _bez_okvira(ax)
+    ax.set_title("Odnos cene i kvaliteta po modelu", fontsize=11, pad=12, loc="left")
+    ax.text(0.0, -0.20,
+            "krug = gpt-5-mini, kvadrat = gpt-5-nano; linija spaja isti sistem sa dva modela",
+            transform=ax.transAxes, fontsize=7.5, color=PRIGUSENO)
+    sacuvaj(fig, izlaz, "f9-poredjenje-modela.png")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", default="results/figures")
@@ -430,6 +494,7 @@ def main() -> None:
     f6_vreme_obrade(ocene, izlaz)
     f7_tehno_ekonomska(izlaz)
     f8_covek_naspram_sistema(mere, izlaz)
+    f9_poredjenje_modela(PROJEKAT / "results" / "runs", izlaz)
     print(f"\nUpisano u {izlaz}")
 
 

@@ -210,6 +210,38 @@ dva domena — koštao je **oko 1.1 USD**.
 
 ---
 
+## 5.1 Poređenje modela: koliko sistem zavisi od kvaliteta modela
+
+Isti test skup obrađen je i sa `gpt-5-nano`, modelom oko šest puta jeftinijim.
+Ništa drugo nije menjano.
+
+| | B · mini | B · nano | C · mini | C · nano |
+|---|---|---|---|---|
+| Kategorija | 0.887 | **0.492** | 1.000 | 0.979 |
+| Prioritet | 0.283 | 0.263 | 0.933 | 0.871 |
+| Služba | 0.346 | 0.325 | 0.971 | 0.933 |
+| **Tačna odluka** | 0.133 | **0.033** | **0.908** | **0.842** |
+| Vreme (medijana) | 5376 ms | 2289 ms | 4364 ms | 3522 ms |
+| Cena po zahtevu | $0.000738 | $0.000094 | $0.000593 | $0.000100 |
+
+**Agentski sistem podnosi slabiji model, direktan LLM se raspada.**
+
+Sa šest puta jeftinijim modelom Sistem C gubi 0.066 tačnosti odluke (0.908 →
+0.842) i ostaje upotrebljiv. Sistem B pada sa 0.133 na 0.033 — na kategoriji sa
+0.887 na 0.492, dakle na nivo pogađanja.
+
+Razlog je isti mehanizam koji objašnjava i glavni rezultat: kod Sistema C
+kategorija dolazi iz šifarnika, a prioritet i služba iz pravila, pa slabiji
+model utiče samo na izdvajanje podataka (0.853 → 0.832). Kod Sistema B model
+donosi sve odluke, pa se svaki njegov gubitak prenosi u punom iznosu.
+
+**Praktična posledica:** deterministički sloj ne poboljšava samo tačnost — on
+smanjuje zavisnost od kvaliteta modela. Uz njega je izvodljivo koristiti
+znatno jeftiniji model, što u obimu od 10 000 zahteva mesečno znači razliku
+između oko 6 i oko 1 dolara mesečno za pozive modela.
+
+---
+
 ## 6. Tehno-ekonomska analiza
 
 Ulazi i njihovi izvori:

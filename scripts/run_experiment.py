@@ -103,6 +103,8 @@ def main() -> None:
     parser.add_argument("--concurrency", type=int, default=1)
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--notes", default="")
+    parser.add_argument("--model", default=None,
+                        help="nadjacava REQPROC_MODEL; koristi se za poredjenje modela")
     argumenti = parser.parse_args()
 
     load_dotenv(PROJEKAT / ".env")
@@ -139,7 +141,7 @@ def main() -> None:
     if SISTEMI_SA_MODELOM & set(imena):
         from reqproc.llm.openai_provider import OpenAIProvider
 
-        provajder = OpenAIProvider()
+        provajder = OpenAIProvider(model=argumenti.model)
 
     run_id = datetime.now().strftime("%Y%m%d-%H%M%S")
     koren_izlaza = PROJEKAT / "results" / "runs"
