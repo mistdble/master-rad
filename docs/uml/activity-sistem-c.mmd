@@ -1,0 +1,30 @@
+---
+config:
+  flowchart:
+    curve: linear
+---
+graph TD;
+	__start__([<p>__start__</p>]):::first
+	intake(intake)
+	extract(extract)
+	reclassify(reclassify)
+	enrich(enrich)
+	check(check)
+	decide_priority(decide_priority)
+	route(route)
+	gate(gate)
+	__end__([<p>__end__</p>]):::last
+	__start__ --> intake;
+	check --> decide_priority;
+	decide_priority --> route;
+	enrich --> check;
+	extract -. &nbsp;ok&nbsp; .-> enrich;
+	extract -. &nbsp;failed&nbsp; .-> gate;
+	extract -. &nbsp;unknown_category&nbsp; .-> reclassify;
+	intake --> extract;
+	reclassify --> enrich;
+	route --> gate;
+	gate --> __end__;
+	classDef default fill:#f2f0ff,line-height:1.2
+	classDef first fill-opacity:0
+	classDef last fill:#bfb6fc

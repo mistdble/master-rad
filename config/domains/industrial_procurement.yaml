@@ -350,3 +350,4 @@ prompts:
   # o poslovnim odlukama — upravo ono što Sistem C radi determinističkim putem.
   extraction: config/prompts/extraction_v1.md
   decision: config/prompts/decision_v1.md
+  reclassify: config/prompts/reclassify_v1.md

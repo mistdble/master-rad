@@ -86,6 +86,29 @@ def build_extraction_model(config: DomainConfig) -> type[BaseModel]:
     return model
 
 
+def build_classification_model(config: DomainConfig) -> type[BaseModel]:
+    """Uska šema samo za ponovno svrstavanje u kategoriju.
+
+    Koristi se kada prvi poziv vrati kategoriju van dozvoljenog skupa. Drugi
+    poziv je fokusiran i jeftin — ne ponavlja izdvajanje, nego samo bira iz
+    liste, uz mogućnost da prizna da nijedna ne odgovara.
+    """
+    kljuc = (config.domain, config.version + "+classify")
+    if kljuc in _KES:
+        return _KES[kljuc]
+
+    model = create_model(
+        f"Classification_{config.domain}",
+        category=(
+            Literal[tuple(config.enums.categories)] | None,
+            Field(description="Jedna od ponuđenih kategorija, ili null ako nijedna ne odgovara."),
+        ),
+        rationale=(str, Field(description="Jedna rečenica obrazloženja.")),
+    )
+    _KES[kljuc] = model
+    return model
+
+
 def build_decision_model(config: DomainConfig) -> type[BaseModel]:
     """Šema za sistem koji **sve** odluke prepušta modelu (Sistem B).
 

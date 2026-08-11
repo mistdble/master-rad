@@ -1,0 +1,293 @@
+﻿"""Čvorovi agentskog workflow-a (Sistem C).
+
+Svaki čvor je funkcija oblika `(stanje) -> izmene stanja`. **Nijedan ne uvozi
+LangGraph.** To je namerno: čvorovi se testiraju pojedinačno i mogu se izvršiti
+običnim sekvencijalnim pokretačem, pa biblioteka za orkestraciju ostaje zamenljiva
+jednim fajlom. Obrazloženje te odluke je u docs/02, sekcija 4.
+
+Podela odgovornosti unutar workflow-a:
+
+* jezički model — razumevanje slobodnog teksta i predlog kategorije,
+* alati — činjenice iz referentnih podataka,
+* pravila i validacija — sve poslovne odluke.
+
+Nijedan čvor ne podiže izuzetak. Svaki problem se pretvara u nalaz koji na
+kraju vodi u ljudsku proveru; jedan loš zahtev ne sme da obori ceo prolaz.
+"""
+
+from __future__ import annotations
+
+import time
+from typing import Any, TypedDict
+
+from ..config import DomainConfig
+from ..llm.base import LLMProvider
+from ..llm.schema import (
+    build_classification_model,
+    build_extraction_model,
+    category_of,
+    to_extraction,
+)
+from ..models import (
+    Classification,
+    IssueCode,
+    ProcessingResult,
+    RequestInput,
+    RunTrace,
+    ValidationIssue,
+)
+from ..prompts import render_system_prompt, wrap_request
+from ..rules import evaluate
+from ..security import sanitize
+from ..tools.reference_data import run_tools
+from ..validation import validate
+from .base import finalize
+
+
+class GraphState(TypedDict, total=False):
+    """Stanje koje putuje kroz workflow."""
+
+    request: RequestInput
+    text: str
+    result: ProcessingResult
+    schema_first_try: bool
+    schema_failed: bool
+    started_at: float
+
+
+class Nodes:
+    """Skup čvorova vezanih za jednu konfiguraciju i jednog provajdera."""
+
+    def __init__(self, config: DomainConfig, provider: LLMProvider) -> None:
+        self.config = config
+        self.provider = provider
+
+        self.extraction_schema = build_extraction_model(config)
+        self.classification_schema = build_classification_model(config)
+
+        self.extraction_instructions, self.extraction_version = render_system_prompt(
+            config, "extraction"
+        )
+        self.reclassify_instructions, self.reclassify_version = render_system_prompt(
+            config, "reclassify"
+        )
+
+    # -- pomoćno ------------------------------------------------------------
+
+    @staticmethod
+    def _merenje(rezultat: ProcessingResult, ime: str, pocetak: float) -> None:
+        rezultat.trace.step_timings_ms[ime] = (time.perf_counter() - pocetak) * 1000
+
+    def _cinjenice(self, result: ProcessingResult) -> dict[str, Any]:
+        """Sve što pravila smeju da vide: izdvojena polja, kategorija, alati."""
+        return {
+            **result.extraction.fields,
+            "category": result.classification.category,
+            **result.enrichment.data,
+        }
+
+    # -- čvorovi ------------------------------------------------------------
+
+    def intake(self, state: GraphState) -> dict:
+        """Priprema ulaza: čišćenje, granica dužine, sumnja na ubačena uputstva."""
+        pocetak = time.perf_counter()
+        request = state["request"]
+
+        tekst, nalazi = sanitize(request.text, self.config.max_input_chars)
+
+        rezultat = ProcessingResult(
+            request_id=request.request_id,
+            system="agentic",
+            domain=self.config.domain,
+            trace=RunTrace(
+                provider=self.provider.name,
+                model=self.provider.model,
+                prompt_versions={
+                    "extraction": self.extraction_version,
+                    "reclassify": self.reclassify_version,
+                },
+                domain_version=self.config.version,
+            ),
+        )
+        rezultat.validation.issues.extend(nalazi)
+
+        self._merenje(rezultat, "intake", pocetak)
+        return {
+            "result": rezultat,
+            "text": tekst,
+            "schema_first_try": True,
+            "schema_failed": False,
+            "started_at": pocetak,
+        }
+
+    def extract(self, state: GraphState) -> dict:
+        """Jedan strukturiran poziv: polja, kategorija i dokazi odjednom.
+
+        Izdvajanje i klasifikacija su logički dva koraka i tako se i prikazuju
+        u dijagramu toka, ali se izvršavaju jednim pozivom — kategorija se
+        određuje iz istog konteksta, pa bi drugi poziv duplo koštao bez koristi.
+        """
+        pocetak = time.perf_counter()
+        rezultat = state["result"]
+
+        odgovor = self.provider.complete_structured(
+            instructions=self.extraction_instructions,
+            user=wrap_request(state["text"]),
+            schema=self.extraction_schema,
+            cache_key=f"{self.config.domain}:{self.extraction_version}",
+        )
+
+        trag = rezultat.trace
+        trag.llm_calls += 1
+        trag.tokens_in += odgovor.tokens_in
+        trag.tokens_out += odgovor.tokens_out
+        trag.retries += max(0, odgovor.attempts - 1)
+        if odgovor.error:
+            trag.errors.append(odgovor.error)
+
+        if not odgovor.ok or odgovor.parsed is None:
+            rezultat.validation.issues.append(
+                ValidationIssue(
+                    code=IssueCode.SCHEMA_INVALID,
+                    severity="error",
+                    message=odgovor.error or "Model nije vratio upotrebljiv odgovor.",
+                )
+            )
+            self._merenje(rezultat, "extract", pocetak)
+            return {"schema_failed": True, "schema_first_try": False}
+
+        rezultat.extraction = to_extraction(self.config, odgovor.parsed)
+        rezultat.classification = Classification(
+            category=category_of(odgovor.parsed),
+            source="llm",
+            rationale="Kategoriju je predložio jezički model uz izdvajanje podataka.",
+        )
+        self._merenje(rezultat, "extract", pocetak)
+        return {"schema_first_try": odgovor.first_try_valid}
+
+    def reclassify(self, state: GraphState) -> dict:
+        """Fokusiran drugi poziv kada kategorija nije iz dozvoljenog skupa."""
+        pocetak = time.perf_counter()
+        rezultat = state["result"]
+
+        odgovor = self.provider.complete_structured(
+            instructions=self.reclassify_instructions,
+            user=wrap_request(state["text"]),
+            schema=self.classification_schema,
+            cache_key=f"{self.config.domain}:{self.reclassify_version}",
+        )
+
+        trag = rezultat.trace
+        trag.llm_calls += 1
+        trag.tokens_in += odgovor.tokens_in
+        trag.tokens_out += odgovor.tokens_out
+        if odgovor.error:
+            trag.errors.append(odgovor.error)
+
+        if odgovor.ok and odgovor.parsed is not None:
+            kategorija = category_of(odgovor.parsed)
+            if kategorija in self.config.enums.categories:
+                rezultat.classification = Classification(
+                    category=kategorija,
+                    source="llm",
+                    rationale=getattr(odgovor.parsed, "rationale", None),
+                )
+
+        self._merenje(rezultat, "reclassify", pocetak)
+        return {}
+
+    def enrich(self, state: GraphState) -> dict:
+        """Poziva alate nad referentnim podacima."""
+        pocetak = time.perf_counter()
+        rezultat = state["result"]
+        rezultat.enrichment = run_tools(self.config, self._cinjenice(rezultat))
+        self._merenje(rezultat, "enrich", pocetak)
+        return {}
+
+    def check(self, state: GraphState) -> dict:
+        """Provera kompletnosti i ispravnosti izdvojenih podataka.
+
+        Nalazi iz ranijih koraka (npr. sumnja na ubačena uputstva) se čuvaju —
+        validacija ih dopunjuje, ne briše.
+        """
+        pocetak = time.perf_counter()
+        rezultat = state["result"]
+
+        raniji = list(rezultat.validation.issues)
+        rezultat.validation = validate(
+            self.config, rezultat.classification.category, rezultat.extraction.fields
+        )
+        rezultat.validation.issues = raniji + rezultat.validation.issues
+
+        for poziv in rezultat.enrichment.tool_calls:
+            if not poziv.ok:
+                rezultat.validation.issues.append(
+                    ValidationIssue(
+                        code=IssueCode.TOOL_FAILURE,
+                        severity="error",
+                        message=f"Alat '{poziv.tool}' nije uspeo: {poziv.error}",
+                    )
+                )
+            elif not poziv.skipped and not poziv.matched:
+                rezultat.validation.issues.append(
+                    ValidationIssue(
+                        code=IssueCode.TOOL_NO_MATCH,
+                        severity="warning",
+                        message=f"Alat '{poziv.tool}' nije pronašao odgovarajući zapis.",
+                    )
+                )
+
+        self._merenje(rezultat, "check", pocetak)
+        return {}
+
+    def decide_priority(self, state: GraphState) -> dict:
+        pocetak = time.perf_counter()
+        rezultat = state["result"]
+        rezultat.priority = evaluate(self.config.priority_rules, self._cinjenice(rezultat))
+        self._merenje(rezultat, "decide_priority", pocetak)
+        return {}
+
+    def route(self, state: GraphState) -> dict:
+        pocetak = time.perf_counter()
+        rezultat = state["result"]
+        rezultat.routing = evaluate(self.config.routing_rules, self._cinjenice(rezultat))
+        self._merenje(rezultat, "route", pocetak)
+        return {}
+
+    def gate(self, state: GraphState) -> dict:
+        """Sledeća akcija, skor pouzdanosti i odluka o ljudskoj proveri."""
+        pocetak = time.perf_counter()
+        rezultat = state["result"]
+
+        finalize(
+            self.config,
+            rezultat,
+            schema_first_try=state.get("schema_first_try", True),
+            schema_failed=state.get("schema_failed", False),
+        )
+
+        self._merenje(rezultat, "gate", pocetak)
+        rezultat.trace.total_ms = (time.perf_counter() - state["started_at"]) * 1000
+        return {}
+
+    # -- uslovi grananja ----------------------------------------------------
+
+    def after_extract(self, state: GraphState) -> str:
+        """Ako model nije vratio upotrebljiv odgovor, preskaču se ostali koraci."""
+        return "failed" if state.get("schema_failed") else "ok"
+
+    def after_classification(self, state: GraphState) -> str:
+        """Nepoznata kategorija vodi u jedan fokusiran pokušaj ispravke."""
+        kategorija = state["result"].classification.category
+        return "ok" if kategorija in self.config.enums.categories else "unknown"
+
+    def branch_after_extract(self, state: GraphState) -> str:
+        """Objedinjena odluka posle izdvajanja — tri moguća nastavka.
+
+        Ponovni pokušaj kod neispravnog strukturiranog izlaza ne postoji kao
+        petlja u grafu: obavlja ga sloj provajdera, jer je to njegova
+        odgovornost i jer petlja u grafu ne bi donela ništa osim složenosti.
+        """
+        if state.get("schema_failed"):
+            return "failed"
+        return "ok" if self.after_classification(state) == "ok" else "unknown_category"
