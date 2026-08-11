@@ -109,6 +109,34 @@ def build_classification_model(config: DomainConfig) -> type[BaseModel]:
     return model
 
 
+def build_policy_model(config: DomainConfig) -> type[BaseModel]:
+    """Uska šema samo za poslovnu odluku, bez ponovnog izdvajanja podataka.
+
+    Koristi se u ablaciji u kojoj model odlučuje **pošto je već dobio činjenice
+    iz informacionog sistema**. Bez te varijante ne bi se moglo razlikovati
+    „modelu nedostaju pravila" od „modelu nedostaju podaci".
+    """
+    kljuc = (config.domain, config.version + "+policy")
+    if kljuc in _KES:
+        return _KES[kljuc]
+
+    model = create_model(
+        f"Policy_{config.domain}",
+        priority=(
+            Literal[tuple(config.enums.priorities)],
+            Field(description="Poslovni prioritet, na osnovu svih raspoloživih činjenica."),
+        ),
+        department=(
+            Literal[tuple(config.enums.departments)],
+            Field(description="Služba kojoj zahtev treba proslediti."),
+        ),
+        next_action=(str, Field(description="Jedna rečenica: šta je sledeći korak.")),
+        rationale=(str, Field(description="Kratko obrazloženje odluke.")),
+    )
+    _KES[kljuc] = model
+    return model
+
+
 def build_decision_model(config: DomainConfig) -> type[BaseModel]:
     """Šema za sistem koji **sve** odluke prepušta modelu (Sistem B).
 

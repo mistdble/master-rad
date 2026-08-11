@@ -84,7 +84,18 @@ class SimpleRunner:
 
 
 class AgenticProcessor:
-    """Obrada kroz kontrolisani workflow: model, alati, pravila i provere."""
+    """Obrada kroz kontrolisani workflow: model, alati, pravila i provere.
+
+    `ablation` isključuje pojedine delove determinističkog sloja. Postoji da bi
+    se izmerilo **koji** njegov deo nosi razliku, a ne samo da je nosi:
+
+    * ``"no_tools"`` — bez pretrage referentnih podataka; pravila rade samo nad
+      onim što je model izdvojio
+    * ``"no_rules"`` — alati rade, ali prioritet i službu procenjuje model
+    * ``"no_reference_category"`` — vrsta se ne preuzima iz šifarnika
+
+    Ablacija menja samo ponašanje ovog sistema; jezgro ostaje netaknuto.
+    """
 
     name = "agentic"
 
@@ -94,10 +105,12 @@ class AgenticProcessor:
         provider: LLMProvider,
         *,
         runner: Literal["langgraph", "simple"] = "langgraph",
+        ablation: str | None = None,
     ) -> None:
         self.config = config
         self.provider = provider
-        self.nodes = Nodes(config, provider)
+        self.ablation = ablation
+        self.nodes = Nodes(config, provider, ablation=ablation)
         self.runner_kind = runner
         self.runner = build_graph(self.nodes) if runner == "langgraph" else SimpleRunner(self.nodes)
 

@@ -242,4 +242,6 @@ prompts:
   extraction: config/prompts/extraction_v1.md
   decision: config/prompts/decision_v1.md
   reclassify: config/prompts/reclassify_v1.md
+  # Koristi se samo u ablaciji: model odlucuje posto je dobio cinjenice iz sistema.
+  policy: config/prompts/policy_v1.md
   generation: config/prompts/generation_v1.md

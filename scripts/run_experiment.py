@@ -38,7 +38,16 @@ PROJEKAT = Path(__file__).resolve().parents[1]
 SISTEMI_SA_MODELOM = {"direct_llm", "agentic"}
 
 
+def trazi_model(ime: str) -> bool:
+    return ime in SISTEMI_SA_MODELOM or ime.startswith("agentic:")
+
+
 def napravi_sistem(ime: str, domen, provajder):
+    """Ime moze biti i ablacija oblika `agentic:no_tools`."""
+    if ime.startswith("agentic:"):
+        from reqproc.systems.agentic import AgenticProcessor
+
+        return AgenticProcessor(domen, provajder, ablation=ime.split(":", 1)[1])
     if ime == "rule_based":
         from reqproc.systems.rule_based import RuleBasedProcessor
 
@@ -138,7 +147,7 @@ def main() -> None:
     imena = [s.strip() for s in argumenti.systems.split(",") if s.strip()]
 
     provajder = None
-    if SISTEMI_SA_MODELOM & set(imena):
+    if any(trazi_model(i) for i in imena):
         from reqproc.llm.openai_provider import OpenAIProvider
 
         provajder = OpenAIProvider(model=argumenti.model)

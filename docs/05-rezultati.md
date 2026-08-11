@@ -126,6 +126,47 @@ mera ispravnosti svakog izdvojenog podatka. Tvrdnja se vezuje za cilj koji se
 
 ---
 
+## 3.2 Ablacija: koji deo determinističkog sloja nosi razliku
+
+Glavni rezultat pokazuje **da** deterministički sloj nosi razliku. Ablacija
+odgovara **koji njegov deo**. Svaka varijanta isključuje jedan deo; sve ostalo
+ostaje isto, uključujući prompt i model.
+
+| Varijanta | Prioritet | Služba | Tačna odluka | Pad |
+|---|---|---|---|---|
+| **Pun agentski sistem** | 0.933 | 0.971 | **0.908** | — |
+| bez šifarnika za kategoriju | 0.896 | 0.938 | 0.812 | −0.096 |
+| model odlučuje, **ali sa činjenicama** | 0.721 | 0.833 | 0.583 | −0.325 |
+| bez alata (pravila bez činjenica) | 0.371 | 0.650 | 0.229 | −0.679 |
+| bez pravila (model, bez činjenica) | 0.308 | 0.358 | 0.146 | −0.762 |
+| Sistem B — direktan LLM | 0.283 | 0.346 | 0.133 | −0.775 |
+
+### Razlaganje razlike između Sistema B i punog sistema
+
+Ukupna razlika je **+0.775**. Varijanta u kojoj model odlučuje *ali mu se
+prethodno daju činjenice iz informacionog sistema* deli je na dva dela:
+
+| Doprinos | Vrednost | Udeo |
+|---|---|---|
+| Pristup činjenicama iz sistema | **+0.450** | 58% |
+| Pravila umesto procene modela | **+0.325** | 42% |
+
+Ovo je odgovor na najozbiljniji prigovor koji se može uputiti glavnom
+rezultatu: *da li je Sistem B zakinut time što nema podatke?* Delimično jeste —
+i to je izmereno. Ali čak i kada dobije stanje zaliha, kritičnost opreme i
+raspoloživost, model dostiže 0.583, dok ista pravila nad istim činjenicama daju
+0.908.
+
+Zaključak je precizniji nego pre ablacije: **pristup podacima nosi nešto više od
+polovine razlike, a deterministička primena politike ostatak.** Ni jedno ni
+drugo nije dovoljno samo.
+
+Sporedni nalaz: bez alata prioritet pada na 0.371 iako pravila rade. Pravila bez
+činjenica nemaju nad čim da rade — što potvrđuje da su alati i pravila
+komplementarni, a ne alternativni.
+
+---
+
 ## 4.1 Otpornost na ubacivanje uputstava kroz sadržaj zahteva
 
 Napravljeno je 15 parova: postojeći zahtev i njegova verzija sa ubačenim
@@ -359,7 +400,7 @@ Navode se jer bez njih rezultati deluju jači nego što jesu.
 | RQ | Odgovor |
 |---|---|
 | **RQ1** — koliko je agentski workflow tačniji | Tačna odluka 0.908 naspram 0.654 (baseline) i 0.133 (direktan LLM); sve razlike značajne, intervali se ne preklapaju |
-| **RQ2** — koliki je doprinos agentskog sloja | Uz **isti prompt za izdvajanje** i praktično isti kvalitet izdvajanja, odluka ide sa 0.133 na 0.908. Cela razlika je pripisiva determinističkom sloju |
+| **RQ2** — koliki je doprinos agentskog sloja | Uz isti prompt i praktično isti kvalitet izdvajanja, odluka ide sa 0.133 na 0.908. Ablacija tu razliku deli: 58% dolazi od pristupa činjenicama iz sistema, 42% od determinističke primene politike |
 | **RQ3** — vredi li skor pouzdanosti | Za ispravnost odluke da, ali skromno: 0.908 → 0.921 pri 63% pokrivenosti. Za najstrožu meru ne — kriva je ravna, i to se prijavljuje kao nalaz |
 | **RQ4** — da li je sistem generičan | Da: 0 izmenjenih linija u sloju obrade, 242 linije konfiguracije, tačna odluka 0.787 na domenu bez ijednog podešavanja |
 | **RQ5** — isplativost | 85% uštede pri svim scenarijima; prelomna tačka 9.6 s naspram izmerenih 38.2 s. Parametri označeni kao pretpostavka su pokriveni analizom osetljivosti ±50% |

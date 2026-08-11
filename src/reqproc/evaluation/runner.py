@@ -155,7 +155,11 @@ def run_experiment(
 ) -> RunSummary:
     """Obrađuje skup, izračunava metrike i sve zapisuje u zaseban direktorijum."""
     run_id = run_id or datetime.now().strftime("%Y%m%d-%H%M%S")
-    izlaz = Path(out_root) / f"{run_id}-{processor.name}"
+        # Ablacija se upisuje u ime direktorijuma da se prolazi ne bi prepisivali.
+    oznaka = processor.name
+    if getattr(processor, "ablation", None):
+        oznaka = f"{oznaka}_{processor.ablation}"
+    izlaz = Path(out_root) / f"{run_id}-{oznaka}"
     izlaz.mkdir(parents=True, exist_ok=True)
 
     pocetak = time.perf_counter()

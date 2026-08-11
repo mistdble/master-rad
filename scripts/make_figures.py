@@ -475,6 +475,59 @@ def f9_poredjenje_modela(koren: Path, izlaz: Path) -> None:
     sacuvaj(fig, izlaz, "f9-poredjenje-modela.png")
 
 
+def f10_ablacija(koren: Path, izlaz: Path) -> None:
+    """Koji deo determinističkog sloja nosi razliku."""
+    def nadji(sufiks: str):
+        kand = []
+        for d in sorted(koren.glob(f"*-{sufiks}")):
+            mf_p = d / "manifest.json"
+            if not mf_p.is_file() or not (d / "metrics.json").is_file():
+                continue
+            mf = json.loads(mf_p.read_text(encoding="utf-8"))
+            if mf["model"]["name"] == "gpt-5-mini" and mf["dataset"]["n"] == 240:
+                kand.append(d)
+        if not kand:
+            return None
+        return json.loads((kand[-1] / "metrics.json").read_text(encoding="utf-8"))
+
+    varijante = [
+        ("Sistem B — direktan LLM", "direct_llm", "#eb6834"),
+        ("bez pravila\n(model, bez činjenica)", "agentic_no_rules", "#f0a184"),
+        ("bez alata\n(pravila bez činjenica)", "agentic_no_tools", "#f0a184"),
+        ("model odlučuje,\nali sa činjenicama", "agentic_no_rules_with_facts", "#7fd3b4"),
+        ("bez šifarnika\nza kategoriju", "agentic_no_reference_category", "#7fd3b4"),
+        ("pun agentski sistem", "agentic", "#1baf7a"),
+    ]
+    podaci = [(ime, nadji(suf), boja) for ime, suf, boja in varijante]
+    podaci = [(i, m, b) for i, m, b in podaci if m]
+    if len(podaci) < 3:
+        print("  (f10 preskocena — nema ablacionih prolaza)")
+        return
+
+    imena = [i for i, _, _ in podaci]
+    vrednosti = [m["metrics"]["end_to_end"]["decision_correct_rate"] for _, m, _ in podaci]
+    boje = [b for _, _, b in podaci]
+
+    fig, ax = plt.subplots(figsize=(8.0, 4.4))
+    y = np.arange(len(imena))
+    ax.barh(y, vrednosti, height=0.62, color=boje, edgecolor=PODLOGA, linewidth=1.4)
+    for yi, v in zip(y, vrednosti):
+        ax.text(v + 0.012, yi, f"{v:.3f}", va="center", fontsize=8, color=SEKUNDARNO)
+
+    ax.set_yticks(y, imena, fontsize=8)
+    ax.set_xlim(0, 1.02)
+    ax.set_xlabel("tačnost odluke")
+    ax.yaxis.grid(False)
+    _bez_okvira(ax)
+    ax.set_title("Ablacija: koji deo determinističkog sloja nosi razliku",
+                 fontsize=11, pad=12, loc="left")
+    ax.text(0.0, -0.16,
+            "Razlika Sistema B do punog sistema: 58% dolazi od pristupa činjenicama, "
+            "42% od pravila umesto procene modela.",
+            transform=ax.transAxes, fontsize=7.5, color=PRIGUSENO)
+    sacuvaj(fig, izlaz, "f10-ablacija.png")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", default="results/figures")
@@ -495,6 +548,7 @@ def main() -> None:
     f7_tehno_ekonomska(izlaz)
     f8_covek_naspram_sistema(mere, izlaz)
     f9_poredjenje_modela(PROJEKAT / "results" / "runs", izlaz)
+    f10_ablacija(PROJEKAT / "results" / "runs", izlaz)
     print(f"\nUpisano u {izlaz}")
 
 
