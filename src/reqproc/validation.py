@@ -26,7 +26,7 @@ def _je_prazno(vrednost: Any) -> bool:
     return False
 
 
-def _je_obavezno(spec: FieldSpec, category: str | None, fields: dict[str, Any]) -> bool:
+def je_obavezno(spec: FieldSpec, category: str | None, fields: dict[str, Any]) -> bool:
     """Da li je polje obavezno u datom kontekstu.
 
     Pored bezuslovne obaveznosti postoji i uslovna: polje može biti obavezno
@@ -170,7 +170,7 @@ def validate(
         vrednost = fields.get(spec.name)
 
         if _je_prazno(vrednost):
-            if _je_obavezno(spec, category, fields):
+            if je_obavezno(spec, category, fields):
                 nedostaju.append(spec.name)
                 nalazi.append(
                     ValidationIssue(

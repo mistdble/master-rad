@@ -24,7 +24,13 @@ from rapidfuzz import fuzz, process
 
 from ..config import DomainConfig, ToolSpec
 from ..models import Enrichment, ToolCallRecord
-from ..rules import uporedi_operatorom
+from ..rules import pravilo_se_poklapa, uporedi_operatorom
+
+SCORERS = {
+    "token_set": fuzz.token_set_ratio,
+    "partial_token_set": fuzz.partial_token_set_ratio,
+    "wratio": fuzz.WRatio,
+}
 
 # Slova koja se ne razlažu na osnovni znak + akcenat, pa ih treba mapirati ručno.
 POSEBNA_SLOVA = {"đ": "dj", "Đ": "dj", "ђ": "dj", "Ђ": "dj"}
@@ -105,11 +111,21 @@ def _tacna_pretraga(spec: ToolSpec, tabela: tuple[dict, ...], kljuc: Any) -> dic
     return None
 
 
+def best_match(spec: ToolSpec, base_dir: Path, upit: str) -> tuple[dict | None, float]:
+    """Najbolji približan pogodak za dati upit, ili (None, skor) ako je preslab.
+
+    Izdvojeno iz `run_tool` da bi isti postupak poređenja mogao da koristi i
+    rule-based baseline, koji pretražuje više isečaka istog teksta.
+    """
+    tabela = load_table(str(base_dir / spec.source))
+    return _priblizna_pretraga(spec, tabela, upit)
+
+
 def _priblizna_pretraga(
     spec: ToolSpec, tabela: tuple[dict, ...], upit: str
 ) -> tuple[dict | None, float]:
     kandidati = [normalizuj(str(red.get(spec.match_column, ""))) for red in tabela]
-    nadjeno = process.extractOne(normalizuj(upit), kandidati, scorer=fuzz.token_set_ratio)
+    nadjeno = process.extractOne(normalizuj(upit), kandidati, scorer=SCORERS[spec.scorer])
     if nadjeno is None:
         return None, 0.0
 
@@ -160,6 +176,11 @@ def run_tool(
         )
 
     if vrednost_ulaza is None or (isinstance(vrednost_ulaza, str) and not vrednost_ulaza.strip()):
+        return {}, _zapis(ok=True, skipped=True)
+
+    # Alat koji po prirodi stvari nije primenljiv se preskače, a ne prijavljuje
+    # kao promašaj. Inače bi svaki takav slučaj bez potrebe išao čoveku.
+    if spec.applies_when is not None and not pravilo_se_poklapa(spec.applies_when, cinjenice):
         return {}, _zapis(ok=True, skipped=True)
 
     try:

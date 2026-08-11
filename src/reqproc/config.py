@@ -164,6 +164,14 @@ class ToolSpec(BaseModel):
     match_column: str | None = None  # kolona tabele sa kojom se upit poredi
     min_score: float = Field(default=0.55, ge=0.0, le=1.0)
     score_fact: str | None = None  # činjenica u koju se upisuje ostvareni skor
+    # Način poređenja. `token_set` je za kratke upite (izdvojen naziv),
+    # `partial_token_set` za slučaj kada se kandidat traži unutar dužeg teksta.
+    scorer: Literal["token_set", "partial_token_set", "wratio"] = "token_set"
+
+    # Uslov pod kojim alat uopšte ima smisla. Isti oblik kao `when` u pravilima.
+    # Bez ovoga bi izostanak pogotka tamo gde ga po prirodi stvari i nema
+    # (npr. zaliha za nešto što se ne skladišti) bio prijavljen kao problem.
+    applies_when: dict[str, Any] | None = None
 
     # --- tačna pretraga ---
     key: str | None = None  # ime činjenice čija vrednost je ključ
@@ -247,6 +255,34 @@ class RuleSet(BaseModel):
         return self
 
 
+class BaselineConfig(BaseModel):
+    """Podešavanja rule-based baseline sistema.
+
+    I baseline mora biti domenski konfigurabilan. Da su ključne reči u kodu,
+    poređenje sa ostalim sistemima na drugom domenu bilo bi nemoguće bez
+    prepravke jezgra — a upravo prenosivost je jedna od tvrdnji rada.
+
+    Obrasci (`entity_patterns`) se primenjuju na izvorni tekst, a ključne reči
+    na normalizovan tekst (mala slova, bez dijakritika), pa ih treba pisati
+    bez kvačica.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    min_match_score: float = Field(default=0.45, ge=0.0, le=1.0)
+    # Reči koje poništavaju ključnu reč koja neposredno sledi ("nije hitno").
+    # Bez ovoga baseline pada na negaciji, što bi ga učinilo slabijim nego što
+    # rule-based pristup zaista jeste — a preslab baseline naduvava prednost
+    # jezičkog modela i predstavlja pretnju validnosti poređenja.
+    negation_words: list[str] = Field(default_factory=list)
+    entity_patterns: dict[str, str] = Field(default_factory=dict)
+    keyword_fields: dict[str, dict[str, list[str]]] = Field(default_factory=dict)
+    category_keywords: dict[str, list[str]] = Field(default_factory=dict)
+    unit_words: dict[str, list[str]] = Field(default_factory=dict)
+    quantity_field: str | None = None
+    unit_field: str | None = None
+
+
 class ReviewPolicy(BaseModel):
     """Kada zahtev ide čoveku."""
 
@@ -288,6 +324,7 @@ class DomainConfig(BaseModel):
     priority_rules: RuleSet
     routing_rules: RuleSet
     review_policy: ReviewPolicy
+    baseline: BaselineConfig = Field(default_factory=BaselineConfig)
     confidence_weights: dict[str, float]
     next_action_templates: dict[str, str]
     prompts: dict[str, str] = Field(default_factory=dict)
@@ -348,6 +385,7 @@ class DomainConfig(BaseModel):
         greske += self._proveri_pravila(self.routing_rules, "routing_rules", self.enums.departments)
         greske += self._proveri_alate()
         greske += self._proveri_tezine()
+        greske += self._proveri_baseline()
 
         if "default" not in self.next_action_templates:
             greske.append("next_action_templates mora sadržati ključ 'default'")
@@ -437,6 +475,42 @@ class DomainConfig(BaseModel):
                             f"alat '{t.name}', izvedena činjenica '{d.name}'.{strana} "
                             f"se poziva na nepoznatu činjenicu '{ime}'"
                         )
+        return greske
+
+    def _proveri_baseline(self) -> list[str]:
+        import re
+
+        greske: list[str] = []
+        b = self.baseline
+
+        for polje in list(b.entity_patterns) + list(b.keyword_fields):
+            if polje not in self.field_names:
+                greske.append(f"baseline se poziva na nepoznato polje '{polje}'")
+
+        for polje, obrazac in b.entity_patterns.items():
+            try:
+                re.compile(obrazac)
+            except re.error as e:
+                greske.append(f"baseline.entity_patterns['{polje}']: neispravan regularni izraz ({e})")
+
+        for polje, mapa in b.keyword_fields.items():
+            spec = self.field(polje)
+            if spec and spec.type == "enum" and spec.values:
+                nepoznate = set(mapa) - set(spec.values)
+                if nepoznate:
+                    greske.append(
+                        f"baseline.keyword_fields['{polje}'] sadrži vrednosti van enum-a: "
+                        f"{sorted(nepoznate)}"
+                    )
+
+        nepoznate = set(b.category_keywords) - set(self.enums.categories)
+        if nepoznate:
+            greske.append(f"baseline.category_keywords sadrži nepostojeće kategorije: {sorted(nepoznate)}")
+
+        for ime, polje in (("quantity_field", b.quantity_field), ("unit_field", b.unit_field)):
+            if polje and polje not in self.field_names:
+                greske.append(f"baseline.{ime} se poziva na nepoznato polje '{polje}'")
+
         return greske
 
     def _proveri_tezine(self) -> list[str]:

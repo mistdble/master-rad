@@ -140,7 +140,13 @@ def test_alat_vraca_samo_deklarisane_cinjenice(domen):
 def test_lanac_alata_prosledjuje_cinjenice(domen):
     """`check_inventory` koristi `catalog_id` koji je proizveo prethodni alat."""
     obogacenje = run_tools(
-        domen, {"item": "Ležaj kuglični SKF 6205 2RS", "quantity": 6, "equipment": "P-101"}
+        domen,
+        {
+            "item": "Ležaj kuglični SKF 6205 2RS",
+            "quantity": 6,
+            "equipment": "P-101",
+            "category": "spare_part",
+        },
     )
     podaci = obogacenje.data
 
@@ -152,7 +158,13 @@ def test_lanac_alata_prosledjuje_cinjenice(domen):
 
 def test_izvedene_cinjenice_su_logicke(domen):
     obogacenje = run_tools(
-        domen, {"item": "Ležaj kuglični SKF 6205 2RS", "quantity": 6, "equipment": "P-101"}
+        domen,
+        {
+            "item": "Ležaj kuglični SKF 6205 2RS",
+            "quantity": 6,
+            "equipment": "P-101",
+            "category": "spare_part",
+        },
     )
     podaci = obogacenje.data
 
@@ -165,14 +177,31 @@ def test_izvedene_cinjenice_su_logicke(domen):
 
 def test_izvedena_cinjenica_izostaje_kada_nema_ucesnika(domen):
     """Bez tražene količine `stock_available` se ne može izračunati i ne izmišlja se."""
-    obogacenje = run_tools(domen, {"item": "Ležaj kuglični SKF 6205 2RS"})
+    obogacenje = run_tools(
+        domen, {"item": "Ležaj kuglični SKF 6205 2RS", "category": "spare_part"}
+    )
     assert "stock_on_hand" in obogacenje.data
     assert "stock_available" not in obogacenje.data
 
 
-def test_usluge_nemaju_zalihu(domen):
-    """Usluge namerno nisu u tabeli zaliha — alat to prijavljuje kao nepogodak."""
-    obogacenje = run_tools(domen, {"item": "Usluga: baždarenje mernih instrumenata", "quantity": 1})
+def test_alat_se_preskace_kada_nije_primenljiv(domen):
+    """Usluge se ne skladište, pa se provera zaliha za njih ni ne pokreće.
+
+    Razlika je bitna: preskočen alat nije problem, a promašaj bi bez potrebe
+    poslao svaki zahtev za uslugu na ljudsku proveru.
+    """
+    obogacenje = run_tools(
+        domen,
+        {"item": "Usluga: baždarenje mernih instrumenata", "quantity": 1, "category": "service"},
+    )
     poziv = next(p for p in obogacenje.tool_calls if p.tool == "check_inventory")
-    assert poziv.ok and not poziv.matched
+    assert poziv.skipped
+    assert not poziv.matched
     assert "stock_on_hand" not in obogacenje.data
+
+
+def test_alat_bez_kategorije_se_ne_pokrece(domen):
+    """Uslov primenljivosti se ne može proveriti bez činjenice na koju se poziva."""
+    obogacenje = run_tools(domen, {"item": "Ležaj kuglični SKF 6205 2RS", "quantity": 1})
+    poziv = next(p for p in obogacenje.tool_calls if p.tool == "check_inventory")
+    assert poziv.skipped
