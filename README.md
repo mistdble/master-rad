@@ -109,6 +109,18 @@ message broker, kontejnerizacija, web framework, async orkestracija.
 
 ---
 
+## Napomena o korišćenju AI alata
+
+Pri izradi ovog projekta korišćen je AI asistent (Claude, Anthropic) kao **pomoćni alat** —
+za pisanje i pregled programskog koda, dokumentacije i testova, i kao sagovornik pri
+razmatranju arhitektonskih opcija.
+
+Odluke o obimu rada, arhitekturi, domenskim pravilima, eksperimentalnom dizajnu i tumačenju
+rezultata donosi autor rada i za njih odgovara. Alat nije autor ni koautor rada.
+
+Istu napomenu treba uključiti i u sam tekst master rada, u skladu sa pravilima matične
+ustanove o objavljivanju upotrebe AI alata.
+
 ## Reproduktivnost
 
 Svako pokretanje eksperimenta upisuje `results/runs/<timestamp>/manifest.json` sa verzijom
