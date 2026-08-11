@@ -283,6 +283,24 @@ class BaselineConfig(BaseModel):
     unit_field: str | None = None
 
 
+class ClassificationPolicy(BaseModel):
+    """Kada se kategorija uzima iz referentnih podataka umesto od modela.
+
+    Ako je traženo pouzdano prepoznato u sistemu evidencije, njegova vrsta je
+    tamo zapisana i nema razloga da se pogađa. Ovo je isti princip po kome se
+    prioritet računa pravilima: podatku iz sistema se veruje više nego modelu.
+
+    Model ostaje jedini izvor kada prepoznavanje ne uspe — a tada slučaj ionako
+    ide na ljudsku proveru.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    category_fact: str  # činjenica koja nosi vrstu zapisanu u referentnim podacima
+    score_fact: str  # činjenica sa merom pouzdanosti prepoznavanja
+    min_score: float = Field(default=0.75, ge=0.0, le=1.0)
+
+
 class ReviewPolicy(BaseModel):
     """Kada zahtev ide čoveku."""
 
@@ -324,6 +342,7 @@ class DomainConfig(BaseModel):
     priority_rules: RuleSet
     routing_rules: RuleSet
     review_policy: ReviewPolicy
+    classification_policy: ClassificationPolicy | None = None
     baseline: BaselineConfig = Field(default_factory=BaselineConfig)
     confidence_weights: dict[str, float]
     next_action_templates: dict[str, str]
@@ -386,6 +405,17 @@ class DomainConfig(BaseModel):
         greske += self._proveri_alate()
         greske += self._proveri_tezine()
         greske += self._proveri_baseline()
+
+        if self.classification_policy is not None:
+            cinjenice = self.known_facts()
+            for ime, polje in (
+                ("category_fact", self.classification_policy.category_fact),
+                ("score_fact", self.classification_policy.score_fact),
+            ):
+                if polje not in cinjenice:
+                    greske.append(
+                        f"classification_policy.{ime} se poziva na nepoznatu činjenicu '{polje}'"
+                    )
 
         if "default" not in self.next_action_templates:
             greske.append("next_action_templates mora sadržati ključ 'default'")

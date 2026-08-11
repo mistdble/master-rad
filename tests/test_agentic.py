@@ -110,11 +110,16 @@ def test_nepoznata_kategorija_pokrece_ponovno_svrstavanje(domen, sema):
 
 
 def test_kategorija_ostaje_nepoznata_posle_ponovnog_pokusaja(domen, sema):
+    """Kada ni model ni šifarnik ne mogu da odrede vrstu, slučaj ide čoveku.
+
+    Artikal je namerno takav da ga pretraga referentnih podataka ne nalazi —
+    inače bi se vrsta pročitala odatle.
+    """
     klasifikacija = build_classification_model(domen)
     sistem = _sistem(
         domen,
         [
-            _izdvajanje(sema, category=None),
+            _izdvajanje(sema, item="zvrndalj za spravu xyzzy", category=None),
             klasifikacija(category=None, rationale="Nijedna kategorija ne odgovara."),
         ],
     )
@@ -123,6 +128,29 @@ def test_kategorija_ostaje_nepoznata_posle_ponovnog_pokusaja(domen, sema):
     assert IssueCode.UNKNOWN_CATEGORY in r.validation.codes()
     assert r.requires_human_review
     assert "unknown_category" in r.review_reasons
+
+
+def test_vrsta_se_uzima_iz_sifarnika_kad_model_promasi(domen, sema):
+    """Sistem evidencije je pouzdaniji od procene modela.
+
+    Model ovde tvrdi da je reč o usluzi, a artikal je u šifarniku upisan kao
+    rezervni deo. Pobeđuje šifarnik, uz zapisan trag zašto.
+    """
+    sistem = _sistem(domen, [_izdvajanje(sema, category="service")])
+    r = sistem.process(RequestInput(request_id="t1", text="6 lezajeva za P-101"))
+
+    assert r.classification.category == "spare_part"
+    assert r.classification.source == "rule"
+    assert "service" in (r.classification.rationale or "")
+
+
+def test_procena_modela_ostaje_kad_sifarnik_ne_pomaze(domen, sema):
+    """Bez pogotka u referentnim podacima nema šta da nadjača model."""
+    sistem = _sistem(domen, [_izdvajanje(sema, item="zvrndalj za spravu xyzzy", category="service")])
+    r = sistem.process(RequestInput(request_id="t1", text="treba zvrndalj"))
+
+    assert r.classification.category == "service"
+    assert r.classification.source == "llm"
 
 
 def test_otkaz_modela_preskace_ostatak_i_ide_coveku(domen):

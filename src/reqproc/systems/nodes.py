@@ -197,12 +197,51 @@ class Nodes:
         return {}
 
     def enrich(self, state: GraphState) -> dict:
-        """Poziva alate nad referentnim podacima."""
+        """Poziva alate nad referentnim podacima i, po potrebi, ispravlja vrstu.
+
+        Ako je traženo pouzdano prepoznato u sistemu evidencije, njegova vrsta
+        je tamo zapisana i uzima se odatle. Nagađanje modela se koristi samo
+        kada prepoznavanje ne uspe.
+
+        Posle ispravke se alati pokreću ponovo, jer neki od njih zavise od
+        kategorije (uslov primenljivosti). Tabele su keširane, pa je to jeftino.
+        """
         pocetak = time.perf_counter()
         rezultat = state["result"]
         rezultat.enrichment = run_tools(self.config, self._cinjenice(rezultat))
+
+        if self._ispravi_kategoriju(rezultat):
+            rezultat.enrichment = run_tools(self.config, self._cinjenice(rezultat))
+
         self._merenje(rezultat, "enrich", pocetak)
         return {}
+
+    def _ispravi_kategoriju(self, rezultat: ProcessingResult) -> bool:
+        """Vraća True ako je kategorija zamenjena onom iz referentnih podataka."""
+        politika = self.config.classification_policy
+        if politika is None:
+            return False
+
+        iz_reference = rezultat.enrichment.data.get(politika.category_fact)
+        skor = rezultat.enrichment.data.get(politika.score_fact)
+
+        if (
+            iz_reference not in self.config.enums.categories
+            or not isinstance(skor, (int, float))
+            or skor < politika.min_score
+            or iz_reference == rezultat.classification.category
+        ):
+            return False
+
+        rezultat.classification = Classification(
+            category=iz_reference,
+            source="rule",
+            rationale=(
+                f"Vrsta preuzeta iz referentnih podataka (poklapanje {skor:.2f}); "
+                f"model je predložio '{rezultat.classification.category}'."
+            ),
+        )
+        return True
 
     def check(self, state: GraphState) -> dict:
         """Provera kompletnosti i ispravnosti izdvojenih podataka.

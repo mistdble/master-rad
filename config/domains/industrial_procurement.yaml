@@ -264,6 +264,19 @@ routing_rules:
 # ---------------------------------------------------------------------------
 # Kada zahtev ide čoveku
 # ---------------------------------------------------------------------------
+# ---------------------------------------------------------------------------
+# Kada se kategorija uzima iz šifarnika umesto od modela
+#
+# Vrsta artikla je zapisana u šifarniku. Ako je artikal pouzdano prepoznat,
+# nema razloga da se vrsta pogađa — isti princip po kome se prioritet računa
+# pravilima. Kada prepoznavanje ne uspe, ostaje procena modela, a takav slučaj
+# ionako ide na ljudsku proveru.
+# ---------------------------------------------------------------------------
+classification_policy:
+  category_fact: catalog_category
+  score_fact: reference_match_score
+  min_score: 0.75
+
 review_policy:
   confidence_threshold: 0.70
   always_review_when:
