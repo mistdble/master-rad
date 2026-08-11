@@ -169,8 +169,15 @@ def test_metrike_sadrze_intervale_i_krivu(domen, primeri, ekonomija, tmp_path):
 
     assert "confidence_intervals" in mere
     assert "fully_correct_rate" in mere["confidence_intervals"]
-    assert "risk_coverage" in mere
-    assert mere["risk_coverage"]["points"]
+
+    # Kriva se računa za svaku meru ukupne tačnosti posebno: skor pouzdanosti
+    # ne mora jednako dobro da predviđa ispravnost odluke i ispravnost svakog
+    # pomoćnog polja, pa se tvrdnja o njegovoj korisnosti vezuje za cilj.
+    krive = mere["risk_coverage"]
+    assert {"decision_correct", "required_fields_correct", "fully_correct"} <= set(krive)
+    for cilj, kriva in krive.items():
+        assert kriva["target"] == cilj
+        assert kriva["points"]
 
 
 def test_svako_pokretanje_ima_svoj_direktorijum(domen, primeri, ekonomija, tmp_path):

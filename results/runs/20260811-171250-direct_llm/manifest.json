@@ -1,0 +1,29 @@
+{
+  "run_id": "20260811-171250",
+  "system": "direct_llm",
+  "created_at": "2026-08-11T17:17:36",
+  "git_commit": "f0d8e4e6e6a10926f71a9fe72ca13b37bf1b3fd0-izmenjeno",
+  "dataset": {
+    "name": "procurement_v1.0.0",
+    "version": "1.0.0",
+    "n": 240
+  },
+  "domain": {
+    "name": "industrial_procurement",
+    "version": "1.0.0"
+  },
+  "prompts": {
+    "decision": "extraction_v1+decision_v1"
+  },
+  "model": {
+    "provider": "openai",
+    "name": "gpt-5-mini",
+    "reasoning_effort": "minimal",
+    "temperature": null
+  },
+  "seed": 42,
+  "concurrency": 6,
+  "python": "3.12.13",
+  "notes": "glavni eksperiment, test skup, zamrznuto na v0.11.0",
+  "determinism_note": "Jezicki model nije potpuno deterministican ni pri istim parametrima. Varijansa se meri ponovljenim pokretanjem na poduzorku (docs/03, sekcija 3.2)."
+}

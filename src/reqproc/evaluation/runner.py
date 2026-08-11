@@ -29,7 +29,7 @@ from ..config import DomainConfig
 from ..economics import Economics
 from ..models import DatasetExample, ProcessingResult
 from ..systems.base import RequestProcessor
-from .metrics import ItemScore, aggregate, bootstrap_ci, risk_coverage, score_item
+from .metrics import ItemScore, aggregate, bootstrap_ci, risk_coverage_all, score_item
 
 
 class RunSummary(BaseModel):
@@ -161,7 +161,7 @@ def run_experiment(
         "extraction_accuracy": bootstrap_ci([o.extraction_accuracy for o in ocene], seed=seed),
         "fully_correct_rate": bootstrap_ci([o.fully_correct for o in ocene], seed=seed),
     }
-    mere["risk_coverage"] = risk_coverage(ocene)
+    mere["risk_coverage"] = risk_coverage_all(ocene)
 
     efikasnost = efficiency_stats(rezultati, ekonomija)
     efikasnost["wall_clock_s"] = round(ukupno_s, 3)

@@ -1,4 +1,4 @@
-"""Metrike za poređenje sistema.
+﻿"""Metrike za poređenje sistema.
 
 Sva tri sistema vraćaju isti tip rezultata, pa jedan modul meri sve. To nije
 samo pogodnost — da svaki sistem ima svoj način merenja, poređenje ne bi bilo
@@ -411,16 +411,36 @@ def mcnemar(prvi: list[bool], drugi: list[bool]) -> dict:
     }
 
 
-def risk_coverage(ocene: list[ItemScore], *, korak: float = 0.05) -> dict:
+def risk_coverage_all(ocene: list[ItemScore], *, korak: float = 0.05) -> dict:
+    """Krive za sve mere ukupne tačnosti.
+
+    Skor pouzdanosti gradi se od signala o izdvajanju i pravilima, pa je
+    razumno očekivati da najbolje predviđa ispravnost **odluke**, a slabije
+    ispravnost svakog pomoćnog polja. Zato se kriva računa za svaku meru
+    posebno; tvrdnja o korisnosti skora zavisi od toga šta se njime štiti.
+    """
+    return {
+        cilj: risk_coverage(ocene, korak=korak, target=cilj)
+        for cilj in ("decision_correct", "required_fields_correct", "fully_correct")
+    }
+
+
+def risk_coverage(
+    ocene: list[ItemScore], *, korak: float = 0.05, target: str = "fully_correct"
+) -> dict:
     """Kriva pokrivenosti i tačnosti u zavisnosti od praga pouzdanosti.
 
     Za svaki prag se gleda koliki se udeo zahteva obrađuje automatski i kolika
     je tačnost **na tom podskupu**. Ako skor nešto vredi, tačnost raste kako
-    pokrivenost opada. Ako kriva bude ravna, skor ne razdvaja pouzdane od
-    nepouzdanih slučajeva i to se prijavljuje kao nalaz, a ne prećutkuje.
+    pokrivenost opada. Ako kriva bude ravna ili opadajuća, skor ne razdvaja
+    pouzdane od nepouzdanih slučajeva i to se prijavljuje kao nalaz, a ne
+    prećutkuje.
     """
     if not ocene:
-        return {"points": [], "auc": 0.0}
+        return {"target": target, "points": [], "auc": 0.0}
+
+    def tacan(o: ItemScore) -> bool:
+        return bool(getattr(o, target))
 
     tacke = []
     prag = 0.0
@@ -428,7 +448,7 @@ def risk_coverage(ocene: list[ItemScore], *, korak: float = 0.05) -> dict:
         automatski = [o for o in ocene if o.confidence >= prag]
         pokrivenost = len(automatski) / len(ocene)
         tacnost = (
-            float(np.mean([o.fully_correct for o in automatski])) if automatski else float("nan")
+            float(np.mean([tacan(o) for o in automatski])) if automatski else float("nan")
         )
         tacke.append(
             {
@@ -449,5 +469,6 @@ def risk_coverage(ocene: list[ItemScore], *, korak: float = 0.05) -> dict:
     return {
         "points": tacke,
         "auc": abs(round(auc, 4)),
-        "baseline_accuracy": round(float(np.mean([o.fully_correct for o in ocene])), 4),
+        "target": target,
+        "baseline_accuracy": round(float(np.mean([tacan(o) for o in ocene])), 4),
     }
