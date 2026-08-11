@@ -80,8 +80,13 @@ fields:
     values: [none, soon, urgent, immediate]
     required: false
     description: >
-      Hitnost ONAKO KAKO JE IZRAŽENA U TEKSTU. Ovo NIJE poslovni prioritet.
-      Poslovni prioritet se izračunava pravilima i može se razlikovati.
+      Hitnost ONAKO KAKO JE IZRAŽENA U TEKSTU. Ovo NIJE poslovni prioritet;
+      prioritet se izračunava pravilima i može se razlikovati.
+      Značenje vrednosti: immediate = traži se odmah, danas, zaustavljena je
+      proizvodnja, ili je zahtev napisan naglašeno hitno (hitno, odmah,
+      momentalno, uzvičnici); urgent = traži se ubrzano, u roku od nekoliko
+      dana, prioritetno, ali bez zastoja; soon = poželjno uskoro, bez roka;
+      none = hitnost uopšte nije pomenuta.
 
   - name: cost_center
     type: string
