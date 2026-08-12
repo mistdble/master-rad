@@ -1,6 +1,6 @@
 # 04 — Obim rada i roadmap
 
-**Status:** predlog · **Verzija:** 0.1 · **Datum:** 2026-08-11
+**Status:** sve faze završene · **Verzija:** 1.9.1 · **Datum:** 2026-08-11
 
 ---
 
@@ -46,7 +46,7 @@ iz onoga što nosi naučnu vrednost.
 | Prio | Stavka | Vrednost / cena |
 |------|--------|-----------------|
 | 1 | Risk–coverage validacija confidence-a | vrlo visoka / ~40 linija — *praktično bi trebalo tretirati kao obavezno* |
-| 2 | Adversarijalni prompt-injection skup (12 primera) | visoka / pola dana |
+| 2 | Adversarijalni prompt-injection skup (izveden kao 15 parova) | visoka / pola dana |
 | 3 | Varijansa ×3 na poduzorku | visoka / cena API poziva |
 | 4 | Poređenje dva modela (mali vs veliki) na istom skupu | visoka / samo cena poziva |
 | 5 | Streamlit UI | srednja (demonstracija na odbrani) / 1–2 dana |
@@ -73,14 +73,14 @@ Procene su u radnim danima za jednu osobu sa delimičnim angažovanjem. Svaka fa
 | **0** ✅ | Priprema okruženja: conda okruženje `master-rad` (Python 3.12.13), `pyproject.toml`, `git init`, `.gitignore`, `.env.example`, README | 0.5 | ✅ `pytest` prolazi (2/2); repo inicijalizovan; LangGraph 1.2.10, Pydantic 2.13.4, OpenAI SDK 2.53.0 |
 | **4** ✅ | Pydantic modeli · `DomainConfig` + loader + validacija · **kompletna YAML konfiguracija primarnog domena** · rule engine · validator · testovi | 3 | ✅ 70/70 testova prolazi; konfiguracija se učitava i validira; test domenske nezavisnosti aktivan |
 | **5a** ✅ | Referentni podaci (katalog 211 stavki, zalihe 203, oprema 25) · generički mehanizam alata · testovi | 1.5 | ✅ `scripts/generate_reference_data.py` reproduktivan sa seed-om; 93/93 testa prolazi |
-| **5b** | Generator specifikacija (koraci 1, 2, 4) · LLM realizacija teksta (korak 3) · 300 primera · ručna verifikacija poduzorka | 3 | `data/synthetic/procurement_v1.jsonl` + manifest; raspodela oznaka odgovara planu iz 03 |
-| **6** | System A (rule-based baseline) + alati + confidence za A | 2 | A obrađuje ceo dev skup i vraća validan `ProcessingResult` |
-| **7** | `LLMProvider` + OpenAI implementacija + `MockProvider` · dinamička šema · extraction prompt v1 · System B | 3 | B obrađuje dev skup; retry i greške pokriveni testovima sa mock-om |
-| **8** | Čvorovi (`nodes.py`) · LangGraph graf · alati u toku · HITL gate · System C | 4–5 | C obrađuje dev skup; graf se renderuje u Mermaid; `SimpleRunner` daje isti rezultat |
+| **5b** ✅ | Generator specifikacija (koraci 1, 2, 4) · LLM realizacija teksta (korak 3) · 300 primera · ručna verifikacija poduzorka | 3 | ✅ `data/synthetic/procurement_v1.0.0.jsonl` + manifest; raspodela oznaka odgovara planu iz 03 |
+| **6** ✅ | System A (rule-based baseline) + alati + confidence za A | 2 | ✅ A obrađuje ceo skup i vraća validan `ProcessingResult`; koristi isti deterministički sloj kao C |
+| **7** ✅ | `LLMProvider` + OpenAI implementacija + `MockProvider` · dinamička šema · extraction prompt v1 · System B | 3 | ✅ B obrađuje skup; retry i greške pokriveni testovima sa mock-om |
+| **8** ✅ | Čvorovi (`nodes.py`) · LangGraph graf · alati u toku · HITL gate · System C | 4–5 | ✅ 8 čvorova; graf se renderuje u Mermaid (`docs/uml/activity-sistem-c.mmd`); `SimpleRunner` daje isti rezultat |
 | **9** ✅ | Evaluation framework: runner, metrike, CI, testovi značajnosti, izveštaj | 3 | ✅ metrike, bootstrap CI, McNemar, risk–coverage; preračun bez poziva modela |
 | **10** ✅ | Zamrzavanje, glavni eksperiment, varijansa, drugi domen | 2 | ✅ dva prolaza kroz test skup (varijansa ≤ 0.025), dva domena |
-| **11** ✅ | Tehno-ekonomska analiza + mikro-eksperiment ručne obrade + sensitivity | 2 | ✅ 38.2 s izmereno, ušteda 85%, prelomna tačka 9.6 s |
-| **12** ✅ | Figure · UML · README · dokumentacija rezultata | 4–5 | ✅ 8 figura iz rezultata, 4 UML dijagrama, [docs/05](05-rezultati.md) |
+| **11** ✅ | Tehno-ekonomska analiza + mikro-eksperiment ručne obrade + sensitivity | 2 | ✅ 38.2 s izmereno, ušteda 85%, prelomna tačka 5.7 s |
+| **12** ✅ | Figure · UML · README · dokumentacija rezultata | 4–5 | ✅ 10 figura iz rezultata, 4 UML dijagrama, [docs/05](05-rezultati.md) |
 | **13** ✅ | *(opciono)* Streamlit | 1–2 | ✅ `app.py` — oba domena, sva tri sistema, obrazloženje odluke; 6 testova |
 
 **Opciona lista je završena:** adversarijalni skup (15 parova), poređenje dva modela, ablacija determinističkog sloja i Streamlit prikaz. Rezultati svega toga su u [docs/05](05-rezultati.md).
@@ -103,7 +103,10 @@ Procene su u radnim danima za jednu osobu sa delimičnim angažovanjem. Svaka fa
 
 1. **Ne menjati arhitekturu bez pisanog obrazloženja.** Izmena ide kroz: problem → posledice
    → predlog → šta sve treba ažurirati (kod, konfiguracija, dataset, UML, dokumentacija,
-   evaluacija). Zapisuje se u `docs/CHANGELOG-odluka.md`.
+   evaluacija). Zaseban changelog odluka nije vođen — obrazloženja su završila u
+   docstring-ovima modula i u porukama commit-a, a te dve lokacije su bliže kodu
+   nego zaseban fajl koji bi zaostajao. Odstupanje se navodi da pravilo ne bi
+   izgledalo sprovedeno na način na koji nije.
 2. **Nikad ne izmišljati rezultate.** Nijedan broj u radu ne sme postojati pre nego što ga
    proizvede izvršen kod. Negativan rezultat se prijavljuje i analizira.
 3. **Ne menjati ground truth zbog lošeg rezultata.** Ako se nađe greška u oznaci, ispravlja

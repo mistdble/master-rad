@@ -16,7 +16,10 @@ Uz svaki scenario ide analiza osetljivosti na dva najnesigurnija parametra i
 tačka u kojoj automatizacija prestaje da se isplati.
 
 Pokretanje:
-    python scripts/techno_economic.py --system agentic
+    python scripts/techno_economic.py --system agentic --run 20260811-193540
+
+`--run` je obavezan kada na istom domenu postoje pokretanja sa vise razlicitih
+modela, jer se trosak tada ne sme birati automatski.
 """
 
 from __future__ import annotations
@@ -31,28 +34,50 @@ from reqproc.economics import load_economics
 PROJEKAT = Path(__file__).resolve().parents[1]
 
 
-def poslednje_pokretanje(sistem: str, domen: str) -> tuple[Path, dict]:
-    """Poslednje pokretanje datog sistema **na traženom domenu**.
+def izabrano_pokretanje(sistem: str, domen: str, run: str | None) -> tuple[Path, dict, str]:
+    """Pokretanje iz kog se čitaju cena i udeo ljudske provere.
 
     Domen se mora poklopiti: vreme ručne obrade je mereno na jednom domenu, pa
-    bi mešanje sa rezultatima drugog dalo besmislen račun. Prva verzija skripte
-    je uzimala hronološki poslednje pokretanje i upravo to se dogodilo.
+    bi mešanje sa rezultatima drugog dalo besmislen račun.
+
+    Model se **ne sme** birati prećutno. Kada na istom domenu postoje prolazi sa
+    različitim modelima — a postoje, jer se u radu poredi primarni model sa
+    jeftinijim — hronološki poslednji prolaz je onaj sa jeftinijim modelom, pa
+    bi analiza tiho izračunala trošak koji ne pripada glavnom eksperimentu.
+    Prva verzija skripte je birala hronološki poslednje pokretanje i upravo to
+    se dogodilo. Zato se sada u tom slučaju traži eksplicitan `--run`.
     """
     koren = PROJEKAT / "results" / "runs"
-    kandidati = []
+    kandidati: list[tuple[Path, str]] = []
     for d in sorted(koren.glob(f"*-{sistem}")):
         manifest = d / "manifest.json"
         if not manifest.is_file():
             continue
-        if json.loads(manifest.read_text(encoding="utf-8"))["domain"]["name"] == domen:
-            kandidati.append(d)
+        podaci = json.loads(manifest.read_text(encoding="utf-8"))
+        if podaci["domain"]["name"] != domen:
+            continue
+        if run and not d.name.startswith(run):
+            continue
+        kandidati.append((d, podaci["model"]["name"]))
 
     if not kandidati:
+        opis = f" i prefiksom '{run}'" if run else ""
         raise SystemExit(
-            f"Nema izvrsenog eksperimenta za sistem '{sistem}' na domenu '{domen}'."
+            f"Nema izvrsenog eksperimenta za sistem '{sistem}' na domenu '{domen}'{opis}."
         )
-    d = kandidati[-1]
-    return d, json.loads((d / "metrics.json").read_text(encoding="utf-8"))
+
+    modeli = {model for _, model in kandidati}
+    if len(modeli) > 1:
+        spisak = "\n".join(f"  {d.name:<40} {model}" for d, model in kandidati)
+        raise SystemExit(
+            "Na ovom domenu postoje pokretanja sa vise razlicitih modela, pa se\n"
+            "trosak ne sme birati automatski. Navedite prolaz eksplicitno:\n\n"
+            f"{spisak}\n\n"
+            "    python scripts/techno_economic.py --run <run_id>"
+        )
+
+    d, model = kandidati[-1]
+    return d, json.loads((d / "metrics.json").read_text(encoding="utf-8")), model
 
 
 def racun(
@@ -108,6 +133,8 @@ def main() -> None:
     parser.add_argument("--system", default="agentic")
     parser.add_argument("--domain", default="industrial_procurement",
                         help="domen na kom je mereno vreme rucne obrade")
+    parser.add_argument("--run", default=None,
+                        help="prefiks run_id; obavezan ako na domenu ima vise modela")
     parser.add_argument("--out", default="results/techno_economic.json")
     argumenti = parser.parse_args()
 
@@ -126,7 +153,9 @@ def main() -> None:
         raise SystemExit(1)
 
     tea = ekonomija.tea
-    dir_pokretanja, mere = poslednje_pokretanje(argumenti.system, argumenti.domain)
+    dir_pokretanja, mere, model = izabrano_pokretanje(
+        argumenti.system, argumenti.domain, argumenti.run
+    )
     efikasnost = mere["efficiency"]
 
     c_modela = efikasnost["cost_usd_per_request"]
@@ -185,6 +214,9 @@ def main() -> None:
         "system": argumenti.system,
         "domain": argumenti.domain,
         "source_run": dir_pokretanja.name,
+        # Model se upisuje jer trosak bez njega nije proverljiv: isti sistem na
+        # istom domenu daje sest puta razlicitu cenu sa drugim modelom.
+        "model": model,
         "currency": ekonomija.currency,
         "inputs": {
             "model_cost_per_request": {"value": c_modela, "source": "measured (eksperiment)"},
@@ -223,7 +255,7 @@ def main() -> None:
     izlaz.parent.mkdir(parents=True, exist_ok=True)
     izlaz.write_text(json.dumps(ishod, ensure_ascii=False, indent=2), encoding="utf-8")
 
-    print(f"Sistem: {argumenti.system}  |  izvor: {dir_pokretanja.name}")
+    print(f"Sistem: {argumenti.system}  |  izvor: {dir_pokretanja.name}  |  model: {model}")
     print(f"Cena modela po zahtevu: ${c_modela:.6f}  |  ljudska provera: {udeo_provere:.1%}\n")
     print(f"{'zahteva/mesec':>14}{'rucno':>12}{'auto':>12}{'usteda':>12}{'usteda %':>10}")
     print("-" * 60)

@@ -1,6 +1,6 @@
 # 01 — Funkcionalna specifikacija
 
-**Status:** predlog (Faza 1) · **Verzija:** 0.1 · **Datum:** 2026-08-11
+**Status:** implementirano · **Verzija:** 1.9.1 · **Datum:** 2026-08-11
 
 > Ovaj dokument definiše ŠTA sistem radi. Arhitektura (KAKO) je u
 > [02-arhitektura.md](02-arhitektura.md), evaluacija u [03-eksperimentalni-dizajn.md](03-eksperimentalni-dizajn.md),
@@ -63,7 +63,7 @@ obavezan deo, a ne kao opcija. Detalji: [04-roadmap.md](04-roadmap.md), sekcija 
 | Autentifikacija, autorizacija, korisnički nalozi | Nije predmet rada |
 | Baza podataka, message broker, mikroservisi, kontejnerizacija | Neopravdana kompleksnost za prototip |
 | Fine-tuning ili treniranje modela | Rad se bavi primenom postojećih LLM-ova (zero/few-shot) |
-| RAG / vektorska baza | Katalog ima ~100–200 stavki; fuzzy string matching je dovoljan i objašnjiv |
+| RAG / vektorska baza | Katalog ima 211 stavki; fuzzy string matching je dovoljan, brz i objašnjiv. Pri katalogu od desetina hiljada stavki odgovor bi bio drugačiji — to je granica primenljivosti, ne univerzalna preporuka |
 | Više autonomnih agenata koji pregovaraju | Eksplicitno isključeno zahtevima; koristi se kontrolisani workflow |
 | Produkciona web aplikacija | UI je opcioni demonstrator (Streamlit), ne cilj rada |
 | Obrada priloga, slika, PDF-ova | Ulaz je isključivo tekst |
@@ -92,73 +92,75 @@ sa `ValidationIssue(INPUT_TOO_LONG)`, ne skraćuje se tiho.
 Svi sistemi (A, B, C) vraćaju **isti tip** `ProcessingResult`. To je centralna arhitektonska
 odluka: bez zajedničkog izlaznog ugovora poređenje tri sistema nije validno.
 
-Primer serijalizovanog izlaza za demonstracioni domen:
+Primer serijalizovanog izlaza, skraćen — zahtev `req_0022` iz prolaza
+`20260811-193540`, sistem C. Vrednosti su prepisane iz `predictions.jsonl`, nisu
+izmišljene:
 
 ```json
 {
-  "request_id": "req_0142",
+  "request_id": "req_0022",
   "system": "agentic",
   "domain": "industrial_procurement",
-  "domain_version": "1.0.0",
 
   "extraction": {
-    "fields": {
-      "item": "ležaj SKF 6205",
-      "quantity": 6,
-      "unit": "kom",
-      "equipment": "P-101",
-      "urgency_text": "urgent",
-      "needed_by": null
-    },
-    "evidence": {
-      "item": "6 SKF 6205 ležajeva",
-      "equipment": "za pumpu P-101",
-      "urgency_text": "što pre"
-    }
+    "fields": { "item": "Lezaja kuglicnog Timken 6306 2RS", "quantity": 5.0,
+                "unit": "komada", "equipment": "EX-201", "urgency_text": "immediate" },
+    "evidence": { "item": "Lezaja kuglicnog Timken 6306 2RS", "quantity": "5 komada",
+                  "equipment": "EX-201", "urgency_text": "hitno" },
+    "self_confidence": { "item": 0.9, "quantity": 0.9, "urgency_text": 0.8 }
   },
 
   "enrichment": {
-    "catalog_id": "BRG-6205-SKF",
-    "catalog_match_score": 0.94,
-    "stock_on_hand": 1,
-    "stock_min_level": 4,
-    "equipment_criticality": "critical"
+    "data": { "catalog_id": "BRG-029", "catalog_name": "Ležaj kuglični Timken 6306 2RS",
+              "catalog_category": "spare_part", "reference_match_score": 0.9375,
+              "stock_on_hand": 1, "stock_min_level": 2, "stock_below_min": true,
+              "stock_available": false, "equipment_criticality": "critical" },
+    "tool_calls": [
+      { "tool": "find_catalog_item", "ok": true, "matched": true, "duration_ms": 1.55 },
+      { "tool": "check_inventory",   "ok": true, "matched": true, "duration_ms": 0.05 },
+      { "tool": "get_equipment_info","ok": true, "matched": true, "duration_ms": 0.02 }
+    ]
   },
 
-  "classification": { "category": "spare_part", "source": "llm", "rationale": "..." },
-  "priority":       { "priority": "critical", "source": "rule", "matched_rule_id": "PR-01" },
-  "routing":        { "department": "procurement", "source": "rule", "matched_rule_id": "RT-03" },
+  "classification": { "category": "spare_part", "source": "llm", "rationale": "…" },
+  "priority": { "value": "critical", "source": "rule", "matched_rule_id": "PR-20",
+                "also_matched": ["PR-24", "PR-26"], "conflicting_rules": [] },
+  "routing":  { "value": "procurement", "source": "default", "matched_rule_id": null,
+                "rationale": "Nijedno pravilo se nije poklopilo; primenjena podrazumevana vrednost." },
 
-  "validation": {
-    "is_complete": true,
-    "missing_fields": [],
-    "issues": []
-  },
+  "validation": { "is_complete": true, "missing_fields": [], "issues": [] },
 
-  "next_action": "Pokrenuti hitnu nabavku 6 kom BRG-6205-SKF; zaliha (1) je ispod minimuma (4).",
+  "next_action": "Proslediti službi procurement radi pokretanja nabavke.",
   "clarification_request": null,
 
   "confidence": {
-    "score": 0.88,
-    "components": { "required_fields_present": 1.0, "catalog_match": 0.94,
+    "components": { "required_fields_present": 1.0, "reference_match": 0.9375,
                     "schema_valid_first_try": 1.0, "no_rule_conflict": 1.0,
-                    "llm_self_report": 0.8 }
+                    "llm_self_report": 0.88 },
+    "weights":    { "required_fields_present": 0.35, "reference_match": 0.25,
+                    "schema_valid_first_try": 0.15, "no_rule_conflict": 0.15,
+                    "llm_self_report": 0.10 },
+    "score": 0.9724
   },
   "requires_human_review": false,
   "review_reasons": [],
 
   "trace": {
-    "model": "…", "prompt_version": "extraction_v1",
-    "steps": [{ "node": "extract", "ms": 1840 }, …],
-    "tool_calls": [{ "tool": "check_inventory", "ok": true, "ms": 2 }],
-    "tokens": { "input": 812, "output": 190 },
-    "retries": 0, "errors": []
+    "provider": "openai", "model": "gpt-5-mini",
+    "prompt_versions": { "extraction": "extraction_v1", "reclassify": "reclassify_v1" },
+    "domain_version": "1.0.0",
+    "step_timings_ms": { "intake": 0.08, "extract": 5300.36, "enrich": 1.67,
+                         "check": 0.02, "decide_priority": 0.04, "route": 0.01, "gate": 0.06 },
+    "total_ms": 5304.49, "llm_calls": 1, "tokens_in": 1983, "tokens_out": 310
   }
 }
 ```
 
-**Napomena:** ovo je predlog strukture. Konačna verzija se fiksira u Fazi 4 i posle toga se
-menja samo uz istovremeno ažuriranje dataset-a, evaluacije, UML-a i dokumentacije (pravilo §28).
+Dve stvari koje se iz primera vide, a bitne su za tumačenje rezultata: odluke
+nose **izvor** (`rule` / `llm` / `default`) i identifikator pravila koje je
+pobedilo, a `also_matched` pokazuje koja su se pravila još poklopila — bez toga
+bi „prvo poklapanje pobeđuje" tiho sakrivalo dvosmislenost. Skor pouzdanosti je
+uvek razložen na komponente i njihove težine, nikad sam broj.
 
 ---
 
@@ -202,9 +204,16 @@ score = Σ wᵢ · cᵢ ,   Σ wᵢ = 1
 
 Odluka: `requires_human_review = (score < τ) OR (bilo koji hard trigger)`.
 
-Hard trigger-i (nezavisni od skora): nedostaje obavezno polje · nepoznata kategorija ·
-konflikt pravila · neuspela shema posle svih retry-ja · otkaz alata ·
-sumnja na prompt injection · vrednost iznad praga definisanog u konfiguraciji.
+Hard trigger-i (nezavisni od skora), onako kako su izvedeni u `confidence.py`:
+nedostaje obavezno polje · nepoznata kategorija · konflikt pravila · neuspela
+shema posle svih retry-ja · otkaz alata · **alat bez pogotka** · sumnja na
+prompt injection · **bilo koji nalaz težine `error`**.
+
+Poslednji okidač je opšti i dodat je zato što je nabrajanje pojedinačnih
+slučajeva neizbežno ostalo nepotpuno — predugačak ulaz prvo nabrajanje nije
+pokrivalo. Sistem B ne može da izračuna komponentu `reference_match` jer nema
+alate; njena težina se **preraspodeljuje** na ostale komponente umesto da se
+upiše nula, jer „ne zna se" nije isto što i „ne poklapa se".
 
 **Skor se ne uzima zdravo za gotovo — on se validira eksperimentalno** risk–coverage
 krivom (vidi [03-eksperimentalni-dizajn.md](03-eksperimentalni-dizajn.md), sekcija 6). Ako
@@ -222,7 +231,7 @@ dostupna kod svih provajdera i ne pokriva ekstrakciju polja.
 | ID | Zahtev | Kriterijum |
 |----|--------|-----------|
 | N1 | Reproduktivnost | Svako pokretanje upisuje manifest: verzija dataset-a, konfiguracije, prompta, model, parametri, seed, datum, git commit |
-| N2 | Determinizam gde je moguć | Sistem A i sav deterministički sloj su 100% determinstični; LLM delovi rade na `temperature=0` uz eksplicitnu napomenu da to **ne garantuje** determinizam — meri se varijansa (N=3 na poduzorku) |
+| N2 | Determinizam gde je moguć | Sistem A i sav deterministički sloj su 100% deterministični; LLM delovi rade uz eksplicitnu napomenu da to **ne garantuje** determinizam — varijansa je izmerena kroz 2 nezavisna prolaza kroz ceo test skup (A 0.000, B 0.025, C 0.021) |
 | N3 | Zamenljivost modela | Sav LLM pristup ide kroz jedan interfejs; nijedan modul osim `llm/*` ne uvozi SDK provajdera |
 | N4 | Bezbednost tajni | Ključevi samo iz env varijabli; `.env` u `.gitignore`; `.env.example` u repou; logovi nikad ne sadrže ključeve |
 | N5 | Otpornost | Retry sa ograničenjem (max 2) na nevalidan structured output i na mrežne greške; timeout po pozivu; svaki neuspeh degradira u human review, nikad u tihu grešku |

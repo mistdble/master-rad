@@ -1,8 +1,9 @@
 {
-  "created_at": "2026-08-11T19:47:12",
+  "created_at": "2026-08-12T13:48:27",
   "system": "agentic",
   "domain": "industrial_procurement",
   "source_run": "20260811-193540-agentic",
+  "model": "gpt-5-mini",
   "currency": "USD",
   "inputs": {
     "model_cost_per_request": {

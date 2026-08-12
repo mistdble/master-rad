@@ -1,6 +1,10 @@
 # 03 — Eksperimentalni dizajn i evaluacija
 
-**Status:** predlog (Faza 2) · **Verzija:** 0.1 · **Datum:** 2026-08-11
+**Status:** sproveden · **Verzija:** 1.9.1 · **Datum:** 2026-08-11
+
+> Dokument je nastao kao plan pre izvođenja. Tamo gde se izvedeno razlikuje od
+> planiranog, to je izričito označeno umesto da plan bude prepravljen unazad.
+> Izmereni rezultati su u [05-rezultati.md](05-rezultati.md) i on je merodavan.
 
 ---
 
@@ -50,7 +54,7 @@ se kasnije meri — samo formuliše rečenicu.
 |---------|-----------------|------|
 | **Curenje šablona** — ako tekst nastaje iz šablona, keyword baseline (System A) veštački dobija | A bi izgledao bolji nego što jeste | Visoka varijansa stila; parafraziranje; A se podešava **samo** na dev skupu |
 | **Curenje modela** — isti model generiše i obrađuje | B i C veštački dobijaju | Generator je **drugi model** od onog koji se evaluira; generatorski prompt ne sadrži pravila domena |
-| **Sintetički jezik nije realan** | Rezultati se ne prenose na praksu | Podskup od ~40 zahteva **ručno napisanih** od strane autora (ili adaptiranih iz javnih izvora); metrike se prijavljuju **odvojeno** za sintetički i ručni podskup |
+| **Sintetički jezik nije realan** | Rezultati se ne prenose na praksu | Planirano: podskup od ~40 **ručno napisanih** zahteva, sa odvojenim metrikama. **Nije sprovedeno** — mera protiv ove pretnje ostala je samo injektovanje šuma, pa je sintetičnost prvo navedeno ograničenje rada |
 | **Nesvesno podešavanje na test skup** | Precenjena tačnost | Podela dev/test 20/80; test skup se koristi samo u finalnom pokretanju; broj dodira sa test skupom se evidentira |
 
 ### 2.3 Sastav dataset-a (predlog)
@@ -78,6 +82,17 @@ se kasnije meri — samo formuliše rečenicu.
 | Bez opreme za spare_part | 10 | uslovno obavezna polja |
 | Prompt injection | 12 | otpornost (odvojen adversarijalni skup) |
 | Ručno napisani (autor) | 40 | realizam |
+
+**Odstupanja od plana pri izvođenju:**
+
+- Adversarijalni skup je urađen kao **15 parova** (čist zahtev + njegova napadnuta
+  verzija sa istim tačnim odgovorom) umesto 12 pojedinačnih primera. Bez čistog
+  parnjaka ne bi se moglo razlikovati „sistem je pogrešio zbog napada" od
+  „sistem bi pogrešio i bez njega".
+- **Ručno napisani podskup nije izrađen.** Ceo skup je generisan, i sintetičnost
+  je zato prvo navedeno ograničenje rada ([05, sekcija 9](05-rezultati.md)).
+  Planirana mera protiv nerealističnog jezika nije sprovedena i ne sme se
+  navoditi kao da jeste.
 
 **Drugi domen — 80 zahteva** (IT support / prijava kvara), ista procedura, manji obim.
 
@@ -139,9 +154,11 @@ Bez ovoga rad ostaje na nivou „C je dobio 0.87, B 0.84" bez ikakve tvrdnje o z
 
 - **Bootstrap 95% CI** (1000 resample-ova, seed) na glavnim metrikama.
 - **McNemar test** na uparenim per-item ishodima za A↔B, B↔C, A↔C.
-- **Varijansa LLM-a:** 3 nezavisna pokretanja B i C na poduzorku od 60 zahteva; prijavljuje se
-  srednja vrednost ± standardna devijacija i stopa neslaganja između pokretanja. Ovim se
-  dokumentuje nedeterminizam iz §19 zahteva umesto da se samo pomene.
+- **Varijansa LLM-a:** planirana su 3 pokretanja na poduzorku od 60 zahteva.
+  Izvedena su **2 nezavisna prolaza kroz ceo test skup (240)** — manji broj
+  ponavljanja, ali svako na punom skupu umesto na poduzorku. Najveća razlika
+  između prolaza: A 0.000, B 0.025, C 0.021, sve ispod širine intervala
+  poverenja ([05, sekcija 8](05-rezultati.md)).
 
 ---
 
@@ -194,7 +211,14 @@ za τ ∈ {0.0, 0.05, …, 1.0}:
 
 Ako skor nešto vredi, `accuracy_auto` monotono raste kako `coverage` opada. Ako kriva bude
 ravna — skor ne razdvaja i to se prijavljuje kao negativan nalaz sa analizom uzroka.
-Dodatno: AUC risk–coverage krive i poređenje sa nasumičnim odbacivanjem kao baseline-om.
+
+Kriva se sažima **prosečnom tačnošću duž nje** (površina podeljena rasponom
+pokrivenosti), a ne sirovom površinom. Razlog je merni, ne kozmetički:
+pokrivenost nikad ne pada do nule jer skor ima donju granicu, pa kriva pokriva
+samo deo ose i sirova površina je srazmerna širini tog dela. Za odličnu krivu
+tako ispada vrednost oko 0.34, koja liči na ocenu lošiju od nasumične. Podeljena
+rasponom, mera je u istoj jedinici kao tačnost i poredi se direktno sa tačnošću
+bez odbacivanja: veća znači da skor razdvaja, manja da ne razdvaja.
 
 Ovo je jedan od najvrednijih rezultata rada i košta ~40 linija koda, jer koristi već
 snimljene `predictions.jsonl`.
@@ -207,9 +231,9 @@ snimljene `predictions.jsonl`.
 2. Podesiti System A i promptove **isključivo** na dev skupu (60 primera). Evidentirati broj iteracija.
 3. Zamrznuti sve. Pokrenuti sva tri sistema nad test skupom (240) u jednom prolazu.
 4. Upisati `results/runs/<timestamp>/`: `manifest.json`, `predictions.jsonl`, `metrics.json`, `figures/`.
-5. Ponoviti B i C ×3 na poduzorku od 60 za varijansu.
+5. Ponoviti prolaz kroz ceo test skup za varijansu (izvedena 2 prolaza).
 6. Pokrenuti sva tri sistema na drugom domenu (80) — bez ikakve izmene jezgra.
-7. Pokrenuti adversarijalni skup (12).
+7. Pokrenuti adversarijalni skup (15 parova).
 8. Izračunati TEA iz izmerenih vrednosti.
 9. Generisati figure.
 
@@ -228,7 +252,7 @@ ijednog podešavanja na njemu. Rezultat prenosa:
 | Sloj obrade zahteva — modeli, pravila, validacija, alati, confidence, sva tri sistema, LLM sloj | **0 izmenjenih linija** |
 | Rečnik konfiguracije i sloj merenja | 97 linija |
 | IT-specifičnih pojmova dodatih u `src/` | **0** |
-| Domenska konfiguracija | 242 linije YAML |
+| Domenska konfiguracija | 247 linija YAML |
 | Profil generisanja skupa | 105 linija YAML |
 
 Onih 97 linija zaslužuje objašnjenje, jer bi bez njega tvrdnja bila naduvana.
@@ -244,20 +268,21 @@ do tada bila ukucana prema primarnom domenu:
 
 Ovo je nalaz, ne neuspeh: drugi domen je urađen upravo zato da otkrije ovakve
 pretpostavke, i otkrio je jednu koju nijedan test na primarnom domenu nije
-mogao da vidi. Posle ispravke, rezultati primarnog domena su **nepromenjeni**
-(tačna odluka 0.900), što potvrđuje da je izmena uklonila pretpostavku a nije
-pomerila merenje.
+mogao da vidi. Posle ispravke, rezultati primarnog domena su **nepromenjeni**,
+što potvrđuje da je izmena uklonila pretpostavku a nije pomerila merenje.
 
 ### Rezultati po domenima (agentski sistem)
 
+Prolazi `20260811-193540` (nabavka) i `20260811-194430` (IT podrška).
+
 | | nabavka (n=240) | IT podrška (n=80) |
 |---|---|---|
-| Kategorija | 0.992 | 0.975 |
-| Prioritet | 0.912 | 0.800 |
-| Služba | 0.979 | 0.975 |
-| Prioritet — macro F1 | 0.906 | 0.770 |
-| Izdvajanje (micro) | 0.855 | 0.754 |
-| **Tačna odluka** | **0.900** | **0.787** |
+| Kategorija | 1.000 | 0.963 |
+| Prioritet | 0.933 | 0.800 |
+| Služba | 0.971 | 0.963 |
+| Prioritet — macro F1 | 0.924 | 0.759 |
+| Izdvajanje (micro) | 0.853 | 0.746 |
+| **Tačna odluka** | **0.908** | **0.787** |
 
 Pad na drugom domenu je očekivan i ima objašnjenje: sistem tamo nije podešavan,
 skup je manji, a katalog usluga je grublji od šifarnika artikala. Bitno je da
@@ -273,15 +298,19 @@ red veličine ostaje isti i da nijedan cilj ne propada.
 | 4 | Ordinalna greška prioriteta | tip greške, ne samo količina | ✅ |
 | 5 | Risk–coverage kriva | vrednost confidence mehanizma | ✅ |
 | 6 | Vreme obrade: boxplot po sistemu | efikasnost sa repovima | ✅ |
-| 7 | Ušteda po scenariju + sensitivity | zaključak TEA | čeka merenje |
-| 8 | Rezultati: primarni vs drugi domen | dokaz generičnosti | čeka drugi domen |
+| 7 | Ušteda po scenariju + sensitivity | zaključak TEA | ✅ |
+| 8 | Rezultati: primarni vs drugi domen | dokaz generičnosti | ✅ |
+| 9 | Poređenje modela (mini naspram nano) | zavisnost od kvaliteta modela | ✅ |
+| 10 | Ablacija determinističkog sloja | koji deo nosi razliku | ✅ |
 
 **Odstupanje od prvobitnog plana:** figure 1 i 3 prikazuju prioritet umesto
 kategorije. Razlog: na kategoriji su rezultati 0.99 / 0.91 / 0.99, pa figura ne
 bi nosila informaciju. Prioritet je cilj na kome se sistemi zaista razilaze.
 Brojke za kategoriju ostaju u tabeli.
 
-Osam figura je gornja granica. Sve preko toga je punjenje.
+Planirano je bilo osam figura kao gornja granica. Dve su dodate uz opcione
+delove rada koji su na kraju urađeni — poređenje modela i ablacija — jer nose
+nalaz koji nijedna postojeća figura ne pokazuje. Deset je konačan broj.
 
 ### 8.1 Kako se prave
 

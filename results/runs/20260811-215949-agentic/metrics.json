@@ -401,7 +401,9 @@
             "accuracy_on_auto": null
           }
         ],
-        "auc": 0.2252,
+        "area": 0.2252,
+        "coverage_span": 0.2667,
+        "mean_accuracy": 0.8445,
         "target": "decision_correct",
         "baseline_accuracy": 0.8667
       },
@@ -513,7 +515,9 @@
             "accuracy_on_auto": null
           }
         ],
-        "auc": 0.2252,
+        "area": 0.2252,
+        "coverage_span": 0.2667,
+        "mean_accuracy": 0.8445,
         "target": "required_fields_correct",
         "baseline_accuracy": 0.8667
       },
@@ -625,7 +629,9 @@
             "accuracy_on_auto": null
           }
         ],
-        "auc": 0.0415,
+        "area": 0.0415,
+        "coverage_span": 0.2667,
+        "mean_accuracy": 0.1555,
         "target": "fully_correct",
         "baseline_accuracy": 0.1333
       }
@@ -657,5 +663,6 @@
     "wall_clock_s": 17.321,
     "throughput_per_hour": 3117.6,
     "concurrency": 5
-  }
+  },
+  "recomputed": true
 }

@@ -22,6 +22,7 @@ industrijskom sistemu.** Drugi domen (IT podrška) služi kao dokaz generičnost
 | [docs/03-eksperimentalni-dizajn.md](docs/03-eksperimentalni-dizajn.md) | Metodologija sintetičkog dataseta, metrike, statistička obrada, tehno-ekonomska analiza |
 | [docs/04-roadmap.md](docs/04-roadmap.md) | Obim rada, faze, procene, rizici, pravila razvoja |
 | [docs/05-rezultati.md](docs/05-rezultati.md) | **Rezultati, zaključci, ograničenja i odgovori na istraživačka pitanja** |
+| [docs/06-odbrana.md](docs/06-odbrana.md) | Priprema odbrane: sistem od kraja do kraja, struktura izlaganja, katalog pitanja (nije deo rada) |
 
 UML dijagrami su u [docs/uml/](docs/uml/). Dijagram toka obrade se **generiše iz koda**,
 pa ne može da se raziđe sa implementacijom.
@@ -46,7 +47,7 @@ doslovno isti prompt za izdvajanje. Razlika na odlukama — 0.133 naspram 0.908 
 isključivo determinističkom sloju: alatima, poslovnim pravilima i validaciji.
 
 Generičnost je izmerena, ne tvrđena: prenos na drugi domen (IT podrška) zahtevao je
-**0 izmenjenih linija** u sloju obrade zahteva i 242 linije YAML konfiguracije.
+**0 izmenjenih linija** u sloju obrade zahteva i 247 linija YAML konfiguracije.
 
 Detalji, intervali poverenja, ograničenja i tehno-ekonomska analiza: [docs/05-rezultati.md](docs/05-rezultati.md).
 
@@ -120,8 +121,12 @@ python scripts/run_experiment.py --dataset data/synthetic/procurement_v1.0.0.jso
 ```
 
 ```bash
-python scripts/techno_economic.py --system agentic --domain industrial_procurement
+python scripts/techno_economic.py --system agentic --domain industrial_procurement --run 20260811-193540
 ```
+
+`--run` je obavezan kada na istom domenu postoje pokretanja sa različitim modelima:
+isti sistem sa jeftinijim modelom daje šest puta manju cenu, pa se trošak ne sme
+birati automatski.
 
 ```bash
 python scripts/make_figures.py
@@ -143,7 +148,9 @@ python scripts/recompute_metrics.py
 
 ```
 config/domains/     domenske konfiguracije (YAML) - ovde živi sva domenska logika
+config/datasets/    profili generisanja skupova po domenu
 config/prompts/     verzionisani promptovi
+config/economics.yaml   pretpostavke tehno-ekonomske analize, svaka sa izvorom
 data/reference/     sintetički referentni podaci ("mock ERP"): katalog, zalihe, oprema
 data/synthetic/     generisani dataset zahteva sa ground-truth oznakama
 src/reqproc/        jezgro sistema - domenski nezavisno
@@ -152,6 +159,7 @@ app.py              Streamlit prikaz za demonstraciju (nije deo eksperimenta)
 tests/              unit testovi determinističkih komponenti
 docs/               specifikacija, arhitektura, eksperimentalni dizajn, UML
 results/runs/       rezultati eksperimenata (verzionišu se - dokaz za rad)
+results/figures/    figure f1-f10, generisane iz zapisanih rezultata
 ```
 
 **Pravilo:** u `src/` ne sme postojati nijedan domenski pojam (`spare_part`, `nabavka`, …).
@@ -170,7 +178,7 @@ Svaki paket mora imati razlog postojanja. Bez toga se ne dodaje.
 | `python-dotenv` | Učitavanje API ključa iz `.env` bez upisivanja u kod | Ručno čitanje env varijabli — radi, ali `.env` je standard i olakšava reproduktivnost |
 | `openai` | Zvanični SDK provajdera; native structured outputs | HTTP pozivi ručno — nepotreban rad |
 | `langgraph` | Orkestracija workflow-a u Sistemu C: uslovno grananje, stanje, `interrupt()` za human-in-the-loop, i generisanje dijagrama toka **iz koda** | Čist Python orkestrator — postoji kao `SimpleRunner` rezerva; vidi [docs/02, sekcija 4](docs/02-arhitektura.md) |
-| `rapidfuzz` | Fuzzy poređenje ekstrahovanog naziva artikla sa katalogom (zahtevi sadrže tipfelere) | `difflib` iz stdlib — znatno sporiji; embedding pretraga — dodaje model i trošak bez potrebe za katalog od ~150 stavki |
+| `rapidfuzz` | Fuzzy poređenje ekstrahovanog naziva artikla sa katalogom (zahtevi sadrže tipfelere) | `difflib` iz stdlib — znatno sporiji; embedding pretraga — dodaje model i trošak bez potrebe za katalog od 211 stavki |
 | `pandas` | Rad sa datasetom i rezultatima eksperimenata | Čist Python — nepraktično za agregacije i izveštaje |
 | `scikit-learn` | Metrike klasifikacije: precision, recall, F1, macro/weighted, confusion matrix | Ručna implementacija — rizik od greške u metrici koja nosi zaključke rada |
 | `scipy` | Bootstrap intervali poverenja i test značajnosti (McNemar) | `statsmodels` — veća zavisnost za jednu funkciju |

@@ -269,4 +269,24 @@ def test_beskoristan_skor_daje_ravnu_krivu():
 
 def test_kriva_bez_podataka_ne_puca():
     kriva = risk_coverage([])
-    assert kriva["points"] == [] and kriva["auc"] == 0.0
+    assert kriva["points"] == [] and kriva["area"] == 0.0
+    assert kriva["mean_accuracy"] is None
+
+
+def test_sazetak_krive_je_uporediv_sa_osnovnom_tacnoscu():
+    """Sažetak mora biti u jedinici tačnosti, ne sirova površina.
+
+    Pokrivenost nikad ne pada do nule, pa je sirova površina srazmerna širini
+    pokrivenog dela ose i čita se kao loša ocena i kad je kriva odlična. Zato
+    se prijavljuje površina podeljena rasponom pokrivenosti.
+    """
+    ocene = [_ocena(0.9, True) for _ in range(50)] + [_ocena(0.2, False) for _ in range(50)]
+    kriva = risk_coverage(ocene)
+
+    assert kriva["coverage_span"] > 0
+    assert kriva["mean_accuracy"] == pytest.approx(
+        kriva["area"] / kriva["coverage_span"], abs=1e-3
+    )
+    # Skor ovde savršeno razdvaja, pa prosek duž krive mora biti iznad
+    # tačnosti bez odbacivanja (0.5). Sirova površina to ne bi pokazala.
+    assert kriva["mean_accuracy"] > kriva["baseline_accuracy"]

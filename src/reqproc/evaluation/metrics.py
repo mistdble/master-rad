@@ -446,9 +446,25 @@ def risk_coverage(
     pokrivenost opada. Ako kriva bude ravna ili opadajuća, skor ne razdvaja
     pouzdane od nepouzdanih slučajeva i to se prijavljuje kao nalaz, a ne
     prećutkuje.
+
+    Sažetak krive se **ne** zove AUC i ne prijavljuje se kao sirova površina.
+    Pokrivenost nikad ne pada do nule — skor ima donju granicu, pa kriva
+    pokriva samo deo ose. Sirova površina je zato srazmerna širini tog dela i
+    čita se kao loša ocena i kad je kriva odlična: pri rasponu pokrivenosti od
+    0.375 i tačnosti oko 0.92 ispada 0.34, što liči na nešto gore od nasumičnog
+    a nije. Umesto toga se prijavljuju tri broja: `coverage_span` (koliki deo
+    ose kriva uopšte pokriva), `area` (sirova površina) i `mean_accuracy`
+    (površina podeljena rasponom). Poslednji je jedini uporediv sa
+    `baseline_accuracy`, jer je u istoj jedinici — prosečna tačnost.
     """
     if not ocene:
-        return {"target": target, "points": [], "auc": 0.0}
+        return {
+            "target": target,
+            "points": [],
+            "area": 0.0,
+            "coverage_span": 0.0,
+            "mean_accuracy": None,
+        }
 
     def tacan(o: ItemScore) -> bool:
         return bool(getattr(o, target))
@@ -471,15 +487,20 @@ def risk_coverage(
         prag += korak
 
     validne = [t for t in tacke if t["accuracy_on_auto"] is not None]
-    auc = (
-        float(np.trapezoid([t["accuracy_on_auto"] for t in validne], [t["coverage"] for t in validne]))
-        if len(validne) > 1
-        else 0.0
-    )
+    pokrivenosti = [t["coverage"] for t in validne]
+    if len(validne) > 1:
+        povrsina = abs(
+            float(np.trapezoid([t["accuracy_on_auto"] for t in validne], pokrivenosti))
+        )
+        raspon = max(pokrivenosti) - min(pokrivenosti)
+    else:
+        povrsina, raspon = 0.0, 0.0
 
     return {
         "points": tacke,
-        "auc": abs(round(auc, 4)),
+        "area": round(povrsina, 4),
+        "coverage_span": round(raspon, 4),
+        "mean_accuracy": round(povrsina / raspon, 4) if raspon > 0 else None,
         "target": target,
         "baseline_accuracy": round(float(np.mean([tacan(o) for o in ocene])), 4),
     }

@@ -1,6 +1,6 @@
 # 05 — Rezultati i zaključci
 
-**Datum:** 2026-08-11 · **Verzija sistema:** v1.4.0 · **Skup:** `procurement_v1.0.0` (n=300, test 240)
+**Datum:** 2026-08-11 · **Verzija sistema:** v1.9.1 · **Skup:** `procurement_v1.0.0` (n=300, test 240)
 
 > Svi brojevi u ovom dokumentu potiču iz izvršenih eksperimenata zapisanih u
 > `results/runs/`. Nijedan nije unet ručno. Figure se generišu iz istih fajlova
@@ -151,15 +151,23 @@ komplementarni, a ne alternativni.
 Kompozitni skor je proveren risk–coverage krivom, odvojeno za svaku meru
 ukupne tačnosti. Nalaz je nijansiran i prijavljuje se takav kakav je:
 
-| Cilj | Sistem C: puna pokrivenost → 63% pokrivenosti |
-|---|---|
-| Ispravnost **odluke** | 0.908 → **0.921** (AUC 0.343) |
-| Najstroža mera (sva polja) | 0.283 → 0.245 |
+| Cilj | Sistem C: puna pokrivenost → 62.5% pokrivenosti | Prosek duž krive naspram polazne tačnosti |
+|---|---|---|
+| Ispravnost **odluke** | 0.908 → **0.927** | 0.916 naspram 0.908 — **raste** |
+| Najstroža mera (sva polja) | 0.283 → 0.247 | 0.263 naspram 0.283 — **opada** |
 
 Za ispravnost odluke skor ima **skromnu ali stvarnu** moć razdvajanja: odbacivanje
 najnesigurnije trećine podiže tačnost preostalih. Za najstrožu meru kriva je ravna
 i opadajuća — jer je ta mera određena poljem `urgency_text`, koje nijedna
-komponenta skora ne posmatra. Kod baseline-a skor ne razdvaja ništa (0.654 → 0.631).
+komponenta skora ne posmatra. Kod baseline-a skor ne razdvaja ništa (0.654 → 0.631,
+prosek duž krive 0.649 — ispod polazne vrednosti).
+
+**Napomena o meri.** Kriva se ne sažima površinom ispod nje. Pokrivenost nikad ne
+pada do nule — skor ima donju granicu, pa kriva pokriva samo deo ose (ovde 0.375).
+Sirova površina je onda srazmerna toj širini i za odličnu krivu ispada 0.343, što
+liči na ocenu lošiju od nasumične a nije. Zato se prijavljuje površina podeljena
+rasponom pokrivenosti — prosečna tačnost duž krive, u istoj jedinici kao polazna
+tačnost i zato uporediva s njom.
 
 Zaključak: skor je upotrebljiv kao kapija za poslovnu odluku, ali ne kao opšta
 mera ispravnosti svakog izdvojenog podatka. Tvrdnja se vezuje za cilj koji se
@@ -309,7 +317,10 @@ Navodi se kao poznata mogućnost pri skaliranju, ne kao propust.
 
 ## 6. Tehno-ekonomska analiza
 
-Ulazi i njihovi izvori:
+Ulazi i njihovi izvori. Izmerene vrednosti dolaze iz prolaza `20260811-193540`
+sa modelom `gpt-5-mini`; prolaz i model su zapisani u
+`results/techno_economic.json`, jer isti sistem sa jeftinijim modelom daje šest
+puta manju cenu i analiza bez te oznake ne bi bila proverljiva:
 
 | Parametar | Vrednost | Izvor |
 |---|---|---|
@@ -331,9 +342,10 @@ fiksnog troška preko kog bi se ostvarila ekonomija obima. Sa posebnim serverom
 udeo bi rastao sa obimom.
 
 **Prelomna tačka:** automatizacija prestaje da se isplati ako ručna obrada traje
-manje od **9.6 s** po zahtevu. Izmereno je 38.2 s, i to konzervativno — izvođač
+manje od **5.7 s** po zahtevu. Izmereno je 38.2 s, i to konzervativno — izvođač
 nije otvarao šifarnik ni proveravao zalihe, što bi u pravom poslovnom sistemu
-oduzelo dodatno vreme.
+oduzelo dodatno vreme. Da zaključak padne, stvarno vreme bi moralo biti oko
+sedam puta kraće od izmerenog.
 
 **Šta analiza ne obuhvata:** trošak razvoja sistema. Poređeni su tekući troškovi
 obrade, ne povraćaj ulaganja.
@@ -349,7 +361,7 @@ ijednog podešavanja na njemu.
 |---|---|
 | Sloj obrade zahteva — modeli, pravila, validacija, alati, confidence, sva tri sistema, LLM sloj | **0 izmenjenih linija** |
 | IT-specifičnih pojmova dodatih u `src/` | **0** |
-| Domenska konfiguracija | 242 linije YAML |
+| Domenska konfiguracija | 247 linija YAML |
 | Profil generisanja skupa | 105 linija YAML |
 
 | Agentski sistem | nabavka (n=240) | IT podrška (n=80) |
@@ -425,6 +437,6 @@ Navode se jer bez njih rezultati deluju jači nego što jesu.
 |---|---|
 | **RQ1** — koliko je agentski workflow tačniji | Tačna odluka 0.908 naspram 0.654 (baseline) i 0.133 (direktan LLM); sve razlike značajne, intervali se ne preklapaju |
 | **RQ2** — koliki je doprinos agentskog sloja | Uz isti prompt i praktično isti kvalitet izdvajanja, odluka ide sa 0.133 na 0.908. Ablacija tu razliku deli: 58% dolazi od pristupa činjenicama iz sistema, 42% od determinističke primene politike |
-| **RQ3** — vredi li skor pouzdanosti | Za ispravnost odluke da, ali skromno: 0.908 → 0.921 pri 63% pokrivenosti. Za najstrožu meru ne — kriva je ravna, i to se prijavljuje kao nalaz |
-| **RQ4** — da li je sistem generičan | Da: 0 izmenjenih linija u sloju obrade, 242 linije konfiguracije, tačna odluka 0.787 na domenu bez ijednog podešavanja |
-| **RQ5** — isplativost | 85% uštede pri svim scenarijima; prelomna tačka 9.6 s naspram izmerenih 38.2 s. Parametri označeni kao pretpostavka su pokriveni analizom osetljivosti ±50% |
+| **RQ3** — vredi li skor pouzdanosti | Za ispravnost odluke da, ali skromno: 0.908 → 0.927 pri 62.5% pokrivenosti. Za najstrožu meru ne — kriva je ravna i opadajuća, i to se prijavljuje kao nalaz |
+| **RQ4** — da li je sistem generičan | Da: 0 izmenjenih linija u sloju obrade, 247 linija konfiguracije, tačna odluka 0.787 na domenu bez ijednog podešavanja |
+| **RQ5** — isplativost | 85% uštede pri svim scenarijima; prelomna tačka 5.7 s naspram izmerenih 38.2 s. Parametri označeni kao pretpostavka su pokriveni analizom osetljivosti ±50% |
