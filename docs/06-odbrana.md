@@ -847,6 +847,26 @@ odgovoriš bez oklevanja.
 
 ---
 
+**D5. „Koliko bi vremena timu trebalo da ovo napiše ručno, bez AI alata?"**
+
+*Ovo nije mereno i namerno nije u pisanom tekstu rada — iz istog razloga zbog
+kog trošak razvoja nije uključen u TEA (tačka 6, sekcija 12). Odgovor dati samo
+usmeno, jasno obeležen kao ilustracija, ne kao rezultat.*
+
+> To nisam merio i zato nije u radu — isti standard koji sam primenio na trošak
+> razvoja u tehno-ekonomskoj analizi. Mogu dati grubu ilustraciju reda veličine:
+> projekat ima oko 11 500 linija — kod, testovi, skripte i YAML konfiguracija
+> zajedno. Standardna industrijska heuristika za procenu napora (COCOMO,
+> organic model) za taj obim daje red veličine 25–30 person-meseci za tim koji
+> piše bez AI asistencije. Stvarno utrošeno vreme sa AI asistencijom bilo je
+> oko 28–31 radni dan za jednu osobu — ali taj broj uključuje i dizajn
+> eksperimenta i analizu, ne samo pisanje koda, pa direktno poređenje ne
+> postoji. Ono što mogu reći sa sigurnošću je red veličine razlike, verovatno
+> 10–20x — ali to je ilustracija metodom, ne izmerena vrednost, i zato nije u
+> tekstu rada.
+
+---
+
 ## 12. Šta priznati bez otpora
 
 Odbrana se ne dobija tako što se odbrani sve. Ovih šest priznaj odmah — svi su
@@ -893,4 +913,5 @@ sme se izgovoriti na odbrani** — to je pravilo pod kojim je ceo rad rađen
 - [ ] Znaš napamet tabelu iz sekcije 10
 - [ ] Možeš da izgovoriš tabelu podele odgovornosti (3.2) bez slajda
 - [ ] Znaš odgovor na A1, A2 i B1 bez razmišljanja
+- [ ] Znaš odgovor na D5 (dev-time procena) — samo usmeno, nikad kao broj iz rada
 - [ ] Znaš gde u repozitorijumu stoji svaki broj koji ćeš izgovoriti

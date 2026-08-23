@@ -183,6 +183,15 @@ bilo koji drugi domenski pojam:
 | **Review Decision** | Da li i zašto slučaj ide čoveku |
 | **Trace** | Zapis izvršenja: model, verzije, vremena, tokeni, alati, greške |
 
+**Napomena o eskalaciji:** prijava teme (mejl mentoru, 2026-07-20) pominje rutiranje
+„ka odgovarajućem timu/službi ili nivou eskalacije". U ovom sistemu eskalacija nije
+poseban izlazni pojam, nego posledica dva već postojeća mehanizma: prioritet `critical`
+(najviši nivo uređenog skupa Priority) i Review Decision (sekcija 6), koja šalje slučaj
+čoveku kad se pravila sukobe ili kad podaci nedostaju. Poseban „nivo eskalacije" kao
+treći pojam bio bi dupliranje informacije koju Priority + Review Decision već nose, bez
+dodate vrednosti — svesno pojednostavljenje, istog karaktera kao odluke S1–S9 u
+[docs/04](04-roadmap.md).
+
 ---
 
 ## 6. Confidence i human-in-the-loop

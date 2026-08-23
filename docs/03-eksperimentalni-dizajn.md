@@ -57,6 +57,20 @@ se kasnije meri — samo formuliše rečenicu.
 | **Sintetički jezik nije realan** | Rezultati se ne prenose na praksu | Planirano: podskup od ~40 **ručno napisanih** zahteva, sa odvojenim metrikama. **Nije sprovedeno** — mera protiv ove pretnje ostala je samo injektovanje šuma, pa je sintetičnost prvo navedeno ograničenje rada |
 | **Nesvesno podešavanje na test skup** | Precenjena tačnost | Podela dev/test 20/80; test skup se koristi samo u finalnom pokretanju; broj dodira sa test skupom se evidentira |
 
+### 2.2.1 Zašto nije korišćen javno dostupan skup podataka
+
+Plan iz prijave teme (mejl mentoru, 2026-07-20) predviđao je evaluaciju sintetičkih
+podataka i, gde je moguće, javno dostupnih skupova. To nije sprovedeno iz metodološkog
+razloga, ne propusta: label-first pristup (2.1) zahteva da prioritet i rutiranje budu
+izvedeni pravilima specifičnim za ovaj domen (kritičnost opreme, stanje zaliha, poslovna
+politika firme) **pre** nego što tekst uopšte nastane. Nijedan poznat javno dostupan skup
+zahteva za nabavku ili IT podršku ne nosi takve oznake — standardni skupovi (npr.
+klasifikacija IT support tiketa, vidi [docs/00](00-literatura.md), Razma & Jurkus) nose
+oznake tipa/prioriteta koje je odredio čovek na osnovu sopstvene procene, ne pravila.
+Njihova upotreba bi značila merenje slaganja sa tuđim sudom umesto sa definisanom
+politikom — isti problem koji je label-first metodologija napravljena da izbegne. Ovo je
+ograničenje prijavljeno u [docs/05](05-rezultati.md), ne prećutano.
+
 ### 2.3 Sastav dataset-a (predlog)
 
 **Primarni domen — 300 zahteva** (dev 60 / test 240), stratifikovano:

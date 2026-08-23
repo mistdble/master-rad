@@ -17,6 +17,7 @@ industrijskom sistemu.** Drugi domen (IT podrška) služi kao dokaz generičnost
 
 | Dokument | Sadržaj |
 |----------|---------|
+| [docs/00-literatura.md](docs/00-literatura.md) | Pregled literature dogovoren sa mentorom — svaki izvor povezan sa odlukom koju obrazlaže |
 | [docs/01-funkcionalna-specifikacija.md](docs/01-funkcionalna-specifikacija.md) | Šta sistem radi i šta ne radi, ulaz/izlaz, domenski model, confidence, kriterijumi uspeha |
 | [docs/02-arhitektura.md](docs/02-arhitektura.md) | Komponente, tok obrade, Pydantic modeli, konfiguracioni model, UML plan |
 | [docs/03-eksperimentalni-dizajn.md](docs/03-eksperimentalni-dizajn.md) | Metodologija sintetičkog dataseta, metrike, statistička obrada, tehno-ekonomska analiza |
