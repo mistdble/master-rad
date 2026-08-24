@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "reqproc"
-version = "1.9.1"
+version = "1.9.2"
 description = "Genericki sistem za automatizovanu obradu tekstualnih zahteva primenom LLM-a i agentske arhitekture (master rad)"
 requires-python = ">=3.12"
 

@@ -21,6 +21,13 @@ venv/
 .spyproject/
 .ipynb_checkpoints/
 
+# Claude Code (lokalna konfiguracija alata, nije deo rada)
+.claude/
+.agents/
+
+# Priprema odbrane - lokalna, ne ide u repozitorijum koji vidi mentor
+docs/06-odbrana.md
+
 # Windows
 Thumbs.db
 desktop.ini

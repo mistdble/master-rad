@@ -23,7 +23,6 @@ industrijskom sistemu.** Drugi domen (IT podrška) služi kao dokaz generičnost
 | [docs/03-eksperimentalni-dizajn.md](docs/03-eksperimentalni-dizajn.md) | Metodologija sintetičkog dataseta, metrike, statistička obrada, tehno-ekonomska analiza |
 | [docs/04-roadmap.md](docs/04-roadmap.md) | Obim rada, faze, procene, rizici, pravila razvoja |
 | [docs/05-rezultati.md](docs/05-rezultati.md) | **Rezultati, zaključci, ograničenja i odgovori na istraživačka pitanja** |
-| [docs/06-odbrana.md](docs/06-odbrana.md) | Priprema odbrane: sistem od kraja do kraja, struktura izlaganja, katalog pitanja (nije deo rada) |
 
 UML dijagrami su u [docs/uml/](docs/uml/). Dijagram toka obrade se **generiše iz koda**,
 pa ne može da se raziđe sa implementacijom.
@@ -100,6 +99,15 @@ streamlit run app.py
 Prikazuje odluku i, što je važnije, **zašto** je doneta: koje je pravilo pobedilo,
 šta su alati vratili, od čega je sastavljen skor pouzdanosti i zbog čega zahtev ide
 čoveku. Radi na oba domena i sa sva tri sistema. Sistem A ne traži API ključ.
+
+Za brz uvid bez pisanja sopstvenog teksta: padajući meni **„Primeri"** iznad polja za unos
+nudi gotove zahteve za oba domena (npr. „hitno!!! trebaju rukavice nitril vel 9" za nabavku,
+ili „Nemamo internet u pogonu L2, stalo je 25 ljudi" za IT podršku). Izaberi primer, izaberi
+sistem u bočnoj traci (C — agentski daje najbolje rezultate), klikni **„Obradi"**. Rezultat
+ima četiri kartice: **Obrazloženje** (izdvojeni podaci i dokazi iz teksta, otkud odluka za
+svako polje), **Alati** (šta je sistem proverio u referentnim podacima), **Provere** (nalazi
+validacije), **Trag izvršenja** (pozivi modela, tokeni, vreme). Sistem A radi bez ključa i bez
+poziva modela — dobar prvi test da se vidi da aplikacija uopšte radi.
 
 ### Ponavljanje eksperimenta
 

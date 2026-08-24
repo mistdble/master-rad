@@ -1,6 +1,6 @@
 # 03 — Eksperimentalni dizajn i evaluacija
 
-**Status:** sproveden · **Verzija:** 1.9.1 · **Datum:** 2026-08-11
+**Status:** sproveden · **Verzija:** 1.9.2 · **Datum:** 2026-08-11
 
 > Dokument je nastao kao plan pre izvođenja. Tamo gde se izvedeno razlikuje od
 > planiranog, to je izričito označeno umesto da plan bude prepravljen unazad.

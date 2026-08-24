@@ -1,6 +1,6 @@
 # 05 — Rezultati i zaključci
 
-**Datum:** 2026-08-11 · **Verzija sistema:** v1.9.1 · **Skup:** `procurement_v1.0.0` (n=300, test 240)
+**Datum:** 2026-08-11 · **Verzija sistema:** v1.9.2 · **Skup:** `procurement_v1.0.0` (n=300, test 240)
 
 > Svi brojevi u ovom dokumentu potiču iz izvršenih eksperimenata zapisanih u
 > `results/runs/`. Nijedan nije unet ručno. Figure se generišu iz istih fajlova

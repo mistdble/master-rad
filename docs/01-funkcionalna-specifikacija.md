@@ -1,6 +1,6 @@
 # 01 — Funkcionalna specifikacija
 
-**Status:** implementirano · **Verzija:** 1.9.1 · **Datum:** 2026-08-11
+**Status:** implementirano · **Verzija:** 1.9.2 · **Datum:** 2026-08-11
 
 > Ovaj dokument definiše ŠTA sistem radi. Arhitektura (KAKO) je u
 > [02-arhitektura.md](02-arhitektura.md), evaluacija u [03-eksperimentalni-dizajn.md](03-eksperimentalni-dizajn.md),

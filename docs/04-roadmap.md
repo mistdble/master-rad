@@ -1,6 +1,6 @@
 # 04 — Obim rada i roadmap
 
-**Status:** sve faze završene · **Verzija:** 1.9.1 · **Datum:** 2026-08-11
+**Status:** sve faze završene · **Verzija:** 1.9.2 · **Datum:** 2026-08-11
 
 ---
 

@@ -1,6 +1,6 @@
 # 02 — Arhitektura
 
-**Status:** implementirano · **Verzija:** 1.9.1 · **Datum:** 2026-08-11
+**Status:** implementirano · **Verzija:** 1.9.2 · **Datum:** 2026-08-11
 
 > Dokument je nastao kao predlog arhitekture pre implementacije. Sekcije koje
 > opisuju odluke (1, 4, 7.1, 7.2) važe nepromenjene; sekcije sa konkretnim
