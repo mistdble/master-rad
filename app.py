@@ -215,7 +215,7 @@ with st.sidebar:
     if sistem != "A — rule-based":
         st.caption(":material/vpn_key: Sistemi B i C zovu jezički model — potreban je ključ.")
 
-    st.caption("v1.9.2 · demonstracija, nije deo eksperimenta")
+    st.caption("v1.9.2")
 
 with st.container(border=True):
     izbor = st.selectbox("Primeri", ["(unesi svoj tekst)"] + PRIMERI[ime_domena])
