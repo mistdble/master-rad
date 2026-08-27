@@ -11,6 +11,7 @@ Pokretanje:
 
 from __future__ import annotations
 
+import os
 import time
 from pathlib import Path
 
@@ -20,10 +21,24 @@ from dotenv import load_dotenv
 PROJEKAT = Path(__file__).resolve().parent
 load_dotenv(PROJEKAT / ".env")
 
+# Na Streamlit Community Cloud API kljuc dolazi kroz Secrets, ne kroz .env.
+# Ako je zadat, prepisuje se u os.environ da ga OpenAIProvider nadje na isti
+# nacin kao lokalno (os.getenv). Lokalno st.secrets ne postoji pa ovo ne radi
+# nista.
+try:
+    for _kljuc, _vrednost in st.secrets.items():
+        os.environ.setdefault(_kljuc, str(_vrednost))
+except Exception:
+    pass
+
 from reqproc.config import DomainConfig, load_domain_config  # noqa: E402
 from reqproc.models import ProcessingResult, RequestInput  # noqa: E402
 
-st.set_page_config(page_title="Obrada tekstualnih zahteva", page_icon="📄", layout="wide")
+st.set_page_config(
+    page_title="Obrada tekstualnih zahteva",
+    page_icon=":material/rule_settings:",
+    layout="wide",
+)
 
 PRIMERI = {
     "industrial_procurement": [
@@ -38,6 +53,24 @@ PRIMERI = {
         "Nemamo internet u pogonu L2, stalo je 25 ljudi.",
         "Treba mi pristup deljenom folderu, nije hitno.",
     ],
+}
+
+NAZIV_DOMENA = {
+    "industrial_procurement": ":material/precision_manufacturing: Nabavka",
+    "it_support": ":material/support_agent: IT podrška",
+}
+
+NAZIV_SISTEMA = {
+    "A — rule-based": ":material/rule: A — pravila",
+    "B — direktan LLM": ":material/psychology: B — direktan LLM",
+    "C — agentski": ":material/smart_toy: C — agentski",
+}
+
+IZVOR_ODLUKE = {
+    "rule": "pravilo",
+    "llm": "jezički model",
+    "default": "podrazumevano",
+    "fallback": "rezervno",
 }
 
 
@@ -69,48 +102,53 @@ def napravi_sistem(ime_domena: str, sistem: str):
 
 def prikazi_odluku(r: ProcessingResult) -> None:
     a, b, c, d = st.columns(4)
-    a.metric("Kategorija", r.classification.category or "—")
-    b.metric("Prioritet", r.priority.value or "—")
-    c.metric("Služba", r.routing.value or "—")
-    d.metric("Pouzdanost", f"{r.confidence.score:.2f}")
+    a.metric("Kategorija", r.classification.category or "—", icon=":material/category:", border=True)
+    b.metric("Prioritet", r.priority.value or "—", icon=":material/priority_high:", border=True)
+    c.metric("Služba", r.routing.value or "—", icon=":material/groups:", border=True)
+    d.metric("Pouzdanost", f"{r.confidence.score:.2f}", icon=":material/verified:", border=True)
 
     if r.requires_human_review:
-        st.warning("**Ide na ljudsku proveru** — " + ", ".join(r.review_reasons))
+        st.warning(
+            ", ".join(r.review_reasons) or "Potrebna je provera.",
+            icon=":material/gavel:",
+            title="Ide na ljudsku proveru",
+        )
     else:
-        st.success("Obrađuje se automatski")
+        st.success("Obrađuje se automatski", icon=":material/bolt:")
 
-    st.info(f"**Sledeća akcija:** {r.next_action}")
+    st.info(r.next_action, icon=":material/arrow_forward:", title="Sledeća akcija")
     if r.clarification_request:
-        st.error(f"**Traži se dopuna:**\n\n{r.clarification_request}")
+        st.error(r.clarification_request, icon=":material/help:", title="Traži se dopuna")
 
 
 def prikazi_obrazlozenje(r: ProcessingResult) -> None:
     """Zašto je odluka takva kakva jeste — deo koji sistem čini objašnjivim."""
     levo, desno = st.columns(2)
 
-    with levo:
-        st.markdown("**Izdvojeni podaci**")
+    with levo, st.container(border=True):
+        st.markdown(":material/data_object: **Izdvojeni podaci**")
         st.json(r.extraction.fields, expanded=True)
         if r.extraction.evidence:
-            st.markdown("**Dokazi iz teksta**")
+            st.markdown(":material/format_quote: **Dokazi iz teksta**")
             for polje, citat in r.extraction.evidence.items():
                 st.caption(f"`{polje}` ← „{citat}”")
 
-    with desno:
-        st.markdown("**Odakle je odluka došla**")
+    with desno, st.container(border=True):
+        st.markdown(":material/account_tree: **Odakle je odluka došla**")
         for naziv, odluka in (("Prioritet", r.priority), ("Služba", r.routing)):
-            izvor = {"rule": "pravilo", "llm": "jezički model",
-                     "default": "podrazumevano", "fallback": "rezervno"}[odluka.source]
+            izvor = IZVOR_ODLUKE[odluka.source]
             oznaka = f" · `{odluka.matched_rule_id}`" if odluka.matched_rule_id else ""
             st.markdown(f"- **{naziv}:** {odluka.value} — {izvor}{oznaka}")
             if odluka.conflicting_rules:
                 st.caption(f"  ukršteno sa: {', '.join(odluka.conflicting_rules)}")
 
-        st.markdown(f"- **Kategorija:** {r.classification.category} — "
-                    f"{'šifarnik' if r.classification.source == 'rule' else 'jezički model'}")
+        st.markdown(
+            f"- **Kategorija:** {r.classification.category} — "
+            f"{'šifarnik' if r.classification.source == 'rule' else 'jezički model'}"
+        )
 
         if r.confidence.components:
-            st.markdown("**Skor pouzdanosti po komponentama**")
+            st.markdown(":material/speed: **Skor pouzdanosti po komponentama**")
             for ime, v in r.confidence.components.items():
                 st.progress(min(1.0, max(0.0, v)), text=f"{ime}: {v:.2f}")
 
@@ -121,16 +159,26 @@ def prikazi_alate(r: ProcessingResult) -> None:
         return
     for poziv in r.enrichment.tool_calls:
         if poziv.skipped:
-            ikona, opis = "⏭️", "preskočen — nema ulaznog podatka"
+            oznaka, boja, opis = "Preskočeno", "gray", "nema ulaznog podatka"
+            ikona = ":material/skip_next:"
         elif not poziv.ok:
-            ikona, opis = "❌", f"otkaz: {poziv.error}"
+            oznaka, boja, opis = "Otkaz", "red", poziv.error or "greška"
+            ikona = ":material/error:"
         elif not poziv.matched:
-            ikona, opis = "🔍", "pokrenut, ništa nije pronađeno"
+            oznaka, boja, opis = "Nije pronađeno", "orange", "pokrenut, bez pogotka"
+            ikona = ":material/search_off:"
         else:
-            ikona, opis = "✅", "pronađeno"
-        st.markdown(f"{ikona} **{poziv.tool}** — {opis}  _{poziv.duration_ms:.1f} ms_")
+            oznaka, boja, opis = "Pronađeno", "green", "pogodak"
+            ikona = ":material/check_circle:"
+
+        with st.container(horizontal=True, vertical_alignment="center", gap="medium"):
+            st.badge(oznaka, icon=ikona, color=boja)
+            st.markdown(f"**{poziv.tool}** — {opis}")
+            st.caption(f"{poziv.duration_ms:.1f} ms")
+
     if r.enrichment.data:
-        st.json(r.enrichment.data, expanded=False)
+        with st.expander("Sirovi podaci alata", icon=":material/data_object:"):
+            st.json(r.enrichment.data, expanded=False)
 
 
 # ---------------------------------------------------------------------------
@@ -142,37 +190,50 @@ st.caption(
 )
 
 with st.sidebar:
-    st.header("Podešavanja")
+    st.markdown("### :material/tune: Podešavanja")
     ime_domena = st.selectbox(
-        "Domen", ["industrial_procurement", "it_support"],
-        format_func=lambda x: "Nabavka" if x == "industrial_procurement" else "IT podrška",
+        "Domen", ["industrial_procurement", "it_support"], format_func=lambda x: NAZIV_DOMENA[x]
     )
-    sistem = st.radio("Sistem", ["C — agentski", "B — direktan LLM", "A — rule-based"])
+    sistem = st.segmented_control(
+        "Sistem",
+        ["A — rule-based", "B — direktan LLM", "C — agentski"],
+        format_func=lambda x: NAZIV_SISTEMA[x],
+        default="C — agentski",
+        required=True,
+    )
 
     domen = ucitaj_domen(ime_domena)
-    st.divider()
-    st.caption(f"**Kategorije:** {', '.join(domen.enums.categories)}")
-    st.caption(f"**Prioriteti:** {', '.join(domen.enums.priorities)}")
-    st.caption(f"**Službe:** {', '.join(domen.enums.departments)}")
-    st.caption(f"**Pravila:** {len(domen.priority_rules.rules)} prioriteta, "
-               f"{len(domen.routing_rules.rules)} rutiranja")
-    st.caption(f"**Prag za ljudsku proveru:** {domen.review_policy.confidence_threshold}")
+    with st.container(border=True):
+        st.caption(f"**Kategorije:** {', '.join(domen.enums.categories)}")
+        st.caption(f"**Prioriteti:** {', '.join(domen.enums.priorities)}")
+        st.caption(f"**Službe:** {', '.join(domen.enums.departments)}")
+        st.caption(
+            f"**Pravila:** {len(domen.priority_rules.rules)} prioriteta, "
+            f"{len(domen.routing_rules.rules)} rutiranja"
+        )
+        st.caption(f"**Prag za ljudsku proveru:** {domen.review_policy.confidence_threshold}")
     if sistem != "A — rule-based":
-        st.caption("Sistemi B i C zovu jezički model — potreban je ključ u `.env`.")
+        st.caption(":material/vpn_key: Sistemi B i C zovu jezički model — potreban je ključ.")
 
-izbor = st.selectbox("Primeri", ["(unesi svoj tekst)"] + PRIMERI[ime_domena])
-tekst = st.text_area(
-    "Tekst zahteva",
-    value="" if izbor.startswith("(") else izbor,
-    height=130,
-    placeholder="Napiši zahtev slobodnim tekstom…",
-)
+    st.caption("v1.9.2 · demonstracija, nije deo eksperimenta")
 
-if st.button("Obradi", type="primary", disabled=not tekst.strip()):
+with st.container(border=True):
+    izbor = st.selectbox("Primeri", ["(unesi svoj tekst)"] + PRIMERI[ime_domena])
+    tekst = st.text_area(
+        "Tekst zahteva",
+        value="" if izbor.startswith("(") else izbor,
+        height=130,
+        placeholder="Napiši zahtev slobodnim tekstom…",
+    )
+    posalji = st.button(
+        "Obradi", type="primary", icon=":material/send:", disabled=not tekst.strip()
+    )
+
+if posalji:
     try:
         obrada = napravi_sistem(ime_domena, sistem)
     except RuntimeError as e:
-        st.error(str(e))
+        st.error(str(e), icon=":material/error:")
         st.stop()
 
     with st.spinner("Obrada u toku…"):
@@ -181,9 +242,15 @@ if st.button("Obradi", type="primary", disabled=not tekst.strip()):
         trajanje = (time.perf_counter() - pocetak) * 1000
 
     prikazi_odluku(rezultat)
-    st.divider()
 
-    kartice = st.tabs(["Obrazloženje", "Alati", "Provere", "Trag izvršenja"])
+    kartice = st.tabs(
+        [
+            ":material/description: Obrazloženje",
+            ":material/build: Alati",
+            ":material/fact_check: Provere",
+            ":material/timeline: Trag izvršenja",
+        ]
+    )
     with kartice[0]:
         prikazi_obrazlozenje(rezultat)
     with kartice[1]:
@@ -191,19 +258,34 @@ if st.button("Obradi", type="primary", disabled=not tekst.strip()):
     with kartice[2]:
         if rezultat.validation.issues:
             for nalaz in rezultat.validation.issues:
+                ikona = {"error": ":material/error:", "warning": ":material/warning:", "info": ":material/info:"}[
+                    nalaz.severity
+                ]
                 boja = {"error": st.error, "warning": st.warning, "info": st.info}[nalaz.severity]
-                boja(f"**{nalaz.code.value}**{f' · {nalaz.field}' if nalaz.field else ''} — {nalaz.message}")
+                boja(
+                    f"{nalaz.message}",
+                    icon=ikona,
+                    title=f"{nalaz.code.value}" + (f" · {nalaz.field}" if nalaz.field else ""),
+                )
         else:
-            st.success("Nema nalaza — zahtev je kompletan i ispravan.")
+            st.success("Nema nalaza — zahtev je kompletan i ispravan.", icon=":material/check_circle:")
     with kartice[3]:
         t = rezultat.trace
-        st.markdown(
-            f"- model: `{t.model}` ({t.provider})\n"
-            f"- poziva modela: {t.llm_calls}, ponovnih pokušaja: {t.retries}\n"
-            f"- tokeni: {t.tokens_in} ulaznih ({t.tokens_cached} iz keša), {t.tokens_out} izlaznih\n"
-            f"- ukupno: {trajanje:.0f} ms"
+        x, y, z, w = st.columns(4)
+        x.metric("Model", t.model, icon=":material/smart_toy:", help=t.provider, border=True)
+        y.metric("Poziva modela", t.llm_calls, icon=":material/sync:", border=True)
+        z.metric(
+            "Tokeni",
+            f"{t.tokens_in} → {t.tokens_out}",
+            icon=":material/token:",
+            help=f"{t.tokens_cached} tokena iz keša",
+            border=True,
         )
+        w.metric("Trajanje", f"{trajanje:.0f} ms", icon=":material/schedule:", border=True)
+
+        if t.retries:
+            st.caption(f":material/refresh: Ponovnih pokušaja: {t.retries}")
         if t.step_timings_ms:
             st.bar_chart(t.step_timings_ms, horizontal=True, height=220)
         if t.errors:
-            st.error("\n".join(t.errors))
+            st.error("\n".join(t.errors), icon=":material/error:")

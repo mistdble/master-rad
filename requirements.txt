@@ -1,0 +1,4 @@
+# Streamlit Community Cloud čita ovaj fajl da instalira zavisnosti.
+# "-e ." instalira reqproc paket (iz pyproject.toml) zajedno sa svim
+# osnovnim zavisnostima; ".[ui]" dodaje streamlit.
+-e .[ui]

@@ -25,7 +25,7 @@ venv/
 .claude/
 .agents/
 
-# Priprema odbrane - lokalna, ne ide u repozitorijum koji vidi mentor
+# Licne beleske za pripremu izlaganja - nisu deo teksta rada
 docs/06-odbrana.md
 
 # Windows
