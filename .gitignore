@@ -28,6 +28,9 @@ venv/
 # Licne beleske za pripremu izlaganja - nisu deo teksta rada
 docs/06-odbrana.md
 
+# Nacrt teksta rada u Word formatu - radna verzija, nije deo koda
+rad-nacrt/
+
 # Windows
 Thumbs.db
 desktop.ini
