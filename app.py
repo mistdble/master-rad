@@ -131,6 +131,30 @@ def prikazi_odluku(r: ProcessingResult) -> None:
         st.error(r.clarification_request, icon=":material/help:", title="Traži se dopuna")
 
 
+def prikazi_sazetak_sistema(r: ProcessingResult) -> None:
+    """Sažet prikaz za usku kolonu — poređenje na prvi pogled, bez skrolovanja."""
+    st.metric(
+        "Pouzdanost",
+        f"{r.confidence.score:.2f}",
+        icon=":material/verified:",
+        border=True,
+        help=(
+            "Sastavljeni skor **procesa** obrade — ne meri direktno tačnost "
+            "odgovora. Isto važi za sva tri sistema; videti docs/01 §6."
+        ),
+    )
+    st.markdown(
+        f"**Kategorija:** {r.classification.category or '—'}  \n"
+        f"**Prioritet:** {r.priority.value or '—'}  \n"
+        f"**Služba:** {r.routing.value or '—'}"
+    )
+    if r.requires_human_review:
+        st.warning(", ".join(r.review_reasons) or "Potrebna je provera.", icon=":material/gavel:")
+    else:
+        st.success("Obrađuje se automatski", icon=":material/bolt:")
+    st.caption(r.next_action)
+
+
 def prikazi_obrazlozenje(r: ProcessingResult) -> None:
     """Zašto je odluka takva kakva jeste — deo koji sistem čini objašnjivim."""
     levo, desno = st.columns(2)
@@ -201,9 +225,8 @@ def prikazi_trag(r: ProcessingResult, trajanje: float) -> None:
         st.error("\n".join(t.errors), icon=":material/error:")
 
 
-def prikazi_karticu_sistema(r: ProcessingResult, trajanje: float) -> None:
-    """Kompletan prikaz jednog rezultata: metrike + sve kartice objašnjenja."""
-    prikazi_odluku(r)
+def prikazi_detalje_sistema(r: ProcessingResult, trajanje: float) -> None:
+    """Sve kartice objašnjenja — bez gornjih metrika, za ugnježdenu upotrebu."""
     kartice = st.tabs(
         [
             ":material/description: Obrazloženje",
@@ -220,6 +243,12 @@ def prikazi_karticu_sistema(r: ProcessingResult, trajanje: float) -> None:
         prikazi_provere(r)
     with kartice[3]:
         prikazi_trag(r, trajanje)
+
+
+def prikazi_karticu_sistema(r: ProcessingResult, trajanje: float) -> None:
+    """Kompletan prikaz jednog rezultata: metrike + sve kartice objašnjenja."""
+    prikazi_odluku(r)
+    prikazi_detalje_sistema(r, trajanje)
 
 
 def prikazi_alate(r: ProcessingResult) -> None:
@@ -306,26 +335,36 @@ with st.container(border=True):
 
 if posalji and uporedi:
     st.caption(
-        ":material/info: Rezultati se prikazuju jedan ispod drugog radi poređenja — "
+        ":material/info: Rezultati stoje jedan pored drugog radi poređenja — "
         "nijedan nije označen kao tačan ili netačan, jer za slobodno unet tekst "
         "nema poznatog tačnog odgovora."
     )
-    for s in ["A — rule-based", "B — direktan LLM", "C — agentski"]:
-        st.markdown(f"## {NAZIV_SISTEMA[s]}")
+
+    ishodi: dict[str, tuple] = {}
+    for s in NAZIV_SISTEMA:
         try:
             obrada = napravi_sistem(ime_domena, s)
         except RuntimeError as e:
-            st.error(str(e), icon=":material/error:")
-            st.divider()
+            ishodi[s] = ("error", str(e))
             continue
-
         with st.spinner(f"{NAZIV_SISTEMA[s]} obrađuje…"):
             pocetak = time.perf_counter()
             rezultat = obrada.process(RequestInput(request_id="ui", text=tekst, source="ui"))
             trajanje = (time.perf_counter() - pocetak) * 1000
+        ishodi[s] = ("ok", rezultat, trajanje)
 
-        prikazi_karticu_sistema(rezultat, trajanje)
-        st.divider()
+    kolone = st.columns(3)
+    for kolona, s in zip(kolone, NAZIV_SISTEMA):
+        with kolona, st.container(border=True):
+            st.markdown(f"#### {NAZIV_SISTEMA[s]}")
+            ishod = ishodi[s]
+            if ishod[0] == "error":
+                st.error(ishod[1], icon=":material/error:")
+                continue
+            _, rezultat, trajanje = ishod
+            prikazi_sazetak_sistema(rezultat)
+            with st.expander("Detalji", icon=":material/description:"):
+                prikazi_detalje_sistema(rezultat, trajanje)
 
 elif posalji:
     try:
