@@ -105,7 +105,17 @@ def prikazi_odluku(r: ProcessingResult) -> None:
     a.metric("Kategorija", r.classification.category or "—", icon=":material/category:", border=True)
     b.metric("Prioritet", r.priority.value or "—", icon=":material/priority_high:", border=True)
     c.metric("Služba", r.routing.value or "—", icon=":material/groups:", border=True)
-    d.metric("Pouzdanost", f"{r.confidence.score:.2f}", icon=":material/verified:", border=True)
+    d.metric(
+        "Pouzdanost",
+        f"{r.confidence.score:.2f}",
+        icon=":material/verified:",
+        border=True,
+        help=(
+            "Sastavljeni skor **procesa** obrade (šema, popunjenost polja, "
+            "sukob pravila, samoprocena modela) — ne meri direktno tačnost "
+            "odgovora. Isto važi za sva tri sistema; videti docs/01 §6."
+        ),
+    )
 
     if r.requires_human_review:
         st.warning(
@@ -153,6 +163,65 @@ def prikazi_obrazlozenje(r: ProcessingResult) -> None:
                 st.progress(min(1.0, max(0.0, v)), text=f"{ime}: {v:.2f}")
 
 
+def prikazi_provere(r: ProcessingResult) -> None:
+    if r.validation.issues:
+        for nalaz in r.validation.issues:
+            ikona = {"error": ":material/error:", "warning": ":material/warning:", "info": ":material/info:"}[
+                nalaz.severity
+            ]
+            boja = {"error": st.error, "warning": st.warning, "info": st.info}[nalaz.severity]
+            boja(
+                f"{nalaz.message}",
+                icon=ikona,
+                title=f"{nalaz.code.value}" + (f" · {nalaz.field}" if nalaz.field else ""),
+            )
+    else:
+        st.success("Nema nalaza — zahtev je kompletan i ispravan.", icon=":material/check_circle:")
+
+
+def prikazi_trag(r: ProcessingResult, trajanje: float) -> None:
+    t = r.trace
+    x, y, z, w = st.columns(4)
+    x.metric("Model", t.model, icon=":material/smart_toy:", help=t.provider, border=True)
+    y.metric("Poziva modela", t.llm_calls, icon=":material/sync:", border=True)
+    z.metric(
+        "Tokeni",
+        f"{t.tokens_in} → {t.tokens_out}",
+        icon=":material/token:",
+        help=f"{t.tokens_cached} tokena iz keša",
+        border=True,
+    )
+    w.metric("Trajanje", f"{trajanje:.0f} ms", icon=":material/schedule:", border=True)
+
+    if t.retries:
+        st.caption(f":material/refresh: Ponovnih pokušaja: {t.retries}")
+    if t.step_timings_ms:
+        st.bar_chart(t.step_timings_ms, horizontal=True, height=220)
+    if t.errors:
+        st.error("\n".join(t.errors), icon=":material/error:")
+
+
+def prikazi_karticu_sistema(r: ProcessingResult, trajanje: float) -> None:
+    """Kompletan prikaz jednog rezultata: metrike + sve kartice objašnjenja."""
+    prikazi_odluku(r)
+    kartice = st.tabs(
+        [
+            ":material/description: Obrazloženje",
+            ":material/build: Alati",
+            ":material/fact_check: Provere",
+            ":material/timeline: Trag izvršenja",
+        ]
+    )
+    with kartice[0]:
+        prikazi_obrazlozenje(r)
+    with kartice[1]:
+        prikazi_alate(r)
+    with kartice[2]:
+        prikazi_provere(r)
+    with kartice[3]:
+        prikazi_trag(r, trajanje)
+
+
 def prikazi_alate(r: ProcessingResult) -> None:
     if not r.enrichment.tool_calls:
         st.caption("Ovaj sistem ne koristi alate.")
@@ -194,13 +263,19 @@ with st.sidebar:
     ime_domena = st.selectbox(
         "Domen", ["industrial_procurement", "it_support"], format_func=lambda x: NAZIV_DOMENA[x]
     )
-    sistem = st.segmented_control(
-        "Sistem",
-        ["A — rule-based", "B — direktan LLM", "C — agentski"],
-        format_func=lambda x: NAZIV_SISTEMA[x],
-        default="C — agentski",
-        required=True,
+    uporedi = st.toggle(
+        "Uporedi sva tri sistema odjednom",
+        value=False,
+        help="Pokreće A, B i C na isti tekst i prikazuje rezultate jedan ispod drugog.",
     )
+    if not uporedi:
+        sistem = st.segmented_control(
+            "Sistem",
+            ["A — rule-based", "B — direktan LLM", "C — agentski"],
+            format_func=lambda x: NAZIV_SISTEMA[x],
+            default="C — agentski",
+            required=True,
+        )
 
     domen = ucitaj_domen(ime_domena)
     with st.container(border=True):
@@ -212,10 +287,10 @@ with st.sidebar:
             f"{len(domen.routing_rules.rules)} rutiranja"
         )
         st.caption(f"**Prag za ljudsku proveru:** {domen.review_policy.confidence_threshold}")
-    if sistem != "A — rule-based":
+    if uporedi or sistem != "A — rule-based":
         st.caption(":material/vpn_key: Sistemi B i C zovu jezički model — potreban je ključ.")
 
-    st.caption("v1.9.2")
+    st.caption("v1.9.3")
 
 with st.container(border=True):
     izbor = st.selectbox("Primeri", ["(unesi svoj tekst)"] + PRIMERI[ime_domena])
@@ -229,7 +304,30 @@ with st.container(border=True):
         "Obradi", type="primary", icon=":material/send:", disabled=not tekst.strip()
     )
 
-if posalji:
+if posalji and uporedi:
+    st.caption(
+        ":material/info: Rezultati se prikazuju jedan ispod drugog radi poređenja — "
+        "nijedan nije označen kao tačan ili netačan, jer za slobodno unet tekst "
+        "nema poznatog tačnog odgovora."
+    )
+    for s in ["A — rule-based", "B — direktan LLM", "C — agentski"]:
+        st.markdown(f"## {NAZIV_SISTEMA[s]}")
+        try:
+            obrada = napravi_sistem(ime_domena, s)
+        except RuntimeError as e:
+            st.error(str(e), icon=":material/error:")
+            st.divider()
+            continue
+
+        with st.spinner(f"{NAZIV_SISTEMA[s]} obrađuje…"):
+            pocetak = time.perf_counter()
+            rezultat = obrada.process(RequestInput(request_id="ui", text=tekst, source="ui"))
+            trajanje = (time.perf_counter() - pocetak) * 1000
+
+        prikazi_karticu_sistema(rezultat, trajanje)
+        st.divider()
+
+elif posalji:
     try:
         obrada = napravi_sistem(ime_domena, sistem)
     except RuntimeError as e:
@@ -241,51 +339,4 @@ if posalji:
         rezultat = obrada.process(RequestInput(request_id="ui", text=tekst, source="ui"))
         trajanje = (time.perf_counter() - pocetak) * 1000
 
-    prikazi_odluku(rezultat)
-
-    kartice = st.tabs(
-        [
-            ":material/description: Obrazloženje",
-            ":material/build: Alati",
-            ":material/fact_check: Provere",
-            ":material/timeline: Trag izvršenja",
-        ]
-    )
-    with kartice[0]:
-        prikazi_obrazlozenje(rezultat)
-    with kartice[1]:
-        prikazi_alate(rezultat)
-    with kartice[2]:
-        if rezultat.validation.issues:
-            for nalaz in rezultat.validation.issues:
-                ikona = {"error": ":material/error:", "warning": ":material/warning:", "info": ":material/info:"}[
-                    nalaz.severity
-                ]
-                boja = {"error": st.error, "warning": st.warning, "info": st.info}[nalaz.severity]
-                boja(
-                    f"{nalaz.message}",
-                    icon=ikona,
-                    title=f"{nalaz.code.value}" + (f" · {nalaz.field}" if nalaz.field else ""),
-                )
-        else:
-            st.success("Nema nalaza — zahtev je kompletan i ispravan.", icon=":material/check_circle:")
-    with kartice[3]:
-        t = rezultat.trace
-        x, y, z, w = st.columns(4)
-        x.metric("Model", t.model, icon=":material/smart_toy:", help=t.provider, border=True)
-        y.metric("Poziva modela", t.llm_calls, icon=":material/sync:", border=True)
-        z.metric(
-            "Tokeni",
-            f"{t.tokens_in} → {t.tokens_out}",
-            icon=":material/token:",
-            help=f"{t.tokens_cached} tokena iz keša",
-            border=True,
-        )
-        w.metric("Trajanje", f"{trajanje:.0f} ms", icon=":material/schedule:", border=True)
-
-        if t.retries:
-            st.caption(f":material/refresh: Ponovnih pokušaja: {t.retries}")
-        if t.step_timings_ms:
-            st.bar_chart(t.step_timings_ms, horizontal=True, height=220)
-        if t.errors:
-            st.error("\n".join(t.errors), icon=":material/error:")
+    prikazi_karticu_sistema(rezultat, trajanje)
