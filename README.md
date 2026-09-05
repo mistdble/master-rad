@@ -202,7 +202,7 @@ message broker, kontejnerizacija, web framework, async orkestracija.
 
 ## Napomena o korišćenju AI alata
 
-Pri izradi ovog projekta korišćen je AI asistent (Claude, Anthropic) kao **pomoćni alat** —
+Pri izradi ovog projekta korišćen je asistent zasnovan na velikom jezičkom modelu, kao **pomoćni alat** —
 za pisanje i pregled programskog koda, dokumentacije i testova, i kao sagovornik pri
 razmatranju arhitektonskih opcija.
 

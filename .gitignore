@@ -21,10 +21,6 @@ venv/
 .spyproject/
 .ipynb_checkpoints/
 
-# Claude Code (lokalna konfiguracija alata, nije deo rada)
-.claude/
-.agents/
-
 # Licne beleske za pripremu izlaganja - nisu deo teksta rada
 docs/06-odbrana.md
 
