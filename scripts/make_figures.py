@@ -74,15 +74,49 @@ def _bez_okvira(ax, ostavi=("left", "bottom")) -> None:
 # --- učitavanje --------------------------------------------------------------
 
 
-def ucitaj(koren: Path, domen: str = "industrial_procurement", model: str = "gpt-5-mini") -> tuple[dict, dict]:
-    """Vraća (metrike po sistemu, ocene po zahtevu po sistemu) za poslednji prolaz."""
+def ucitaj(
+    koren: Path,
+    domen: str = "industrial_procurement",
+    model: str = "gpt-5-mini",
+    *,
+    run: str | None = None,
+    dataset: str | None = None,
+) -> tuple[dict, dict]:
+    """Vraća (metrike po sistemu, ocene po zahtevu po sistemu) za izabrani prolaz.
+
+    Izbor prolaza mora biti određen, a ne "poslednji koji se poklopio". Nad istim
+    domenom i modelom postoje i prolazi nad drugim skupovima — neprijateljski skup
+    ima samo 15 zahteva — pa bi ih prosto uzimanje poslednjeg direktorijuma povuklo
+    u figure glavnog rezultata. Zato:
+
+    * ``run`` bira tačno određeno pokretanje po oznaci vremena,
+    * ``dataset`` ograničava izbor na jedan skup podataka,
+    * ako nijedno nije zadato, uzima se poslednji prolaz nad **najvećim** skupom
+      za dati domen, što je uvek glavni eksperiment.
+    """
     mere, ocene = {}, {}
+
+    def manifest(k: Path) -> dict:
+        return json.loads((k / "manifest.json").read_text(encoding="utf-8"))
+
+    # Najveći skup za dati domen — koristi se kada skup nije izričito zadat.
+    if dataset is None and run is None:
+        velicine = {
+            manifest(k)["dataset"]["name"]: manifest(k)["dataset"]["n"]
+            for k in koren.glob("*")
+            if (k / "manifest.json").is_file() and manifest(k)["domain"]["name"] == domen
+        }
+        if velicine:
+            dataset = max(velicine, key=velicine.get)
+
     for sistem in REDOSLED:
         kandidati = [
             k for k in sorted(koren.glob(f"*-{sistem}"))
             if (k / "manifest.json").is_file()
-            and json.loads((k / "manifest.json").read_text(encoding="utf-8"))["domain"]["name"] == domen
-            and json.loads((k / "manifest.json").read_text(encoding="utf-8"))["model"]["name"] in (model, "rule_based")
+            and manifest(k)["domain"]["name"] == domen
+            and manifest(k)["model"]["name"] in (model, "rule_based")
+            and (run is None or k.name.startswith(run))
+            and (dataset is None or manifest(k)["dataset"]["name"] == dataset)
         ]
         if not kandidati:
             continue
@@ -429,10 +463,16 @@ def f9_poredjenje_modela(koren: Path, izlaz: Path) -> None:
         model = mf["model"]["name"]
         if model not in ("gpt-5-mini", "gpt-5-nano"):
             continue
+        # Ime sistema se čita iz imena direktorijuma, ne iz manifesta: manifest
+        # kod ablacija i dalje piše ime osnovnog sistema ("agentic"), pa bi
+        # poslednja ablacija zamenila pun sistem na figuri.
+        sistem = d.name.split("-", 2)[-1]
+        if sistem not in REDOSLED:
+            continue
         m = json.loads((d / "metrics.json").read_text(encoding="utf-8"))
         tacke.append(
             {
-                "sistem": mf["system"],
+                "sistem": sistem,
                 "model": model,
                 "cena": m["efficiency"]["cost_usd_per_request"],
                 "tacnost": m["metrics"]["end_to_end"]["decision_correct_rate"],
@@ -532,13 +572,29 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", default="results/figures")
     parser.add_argument("--domain", default="industrial_procurement")
+    parser.add_argument(
+        "--run",
+        default=None,
+        help="oznaka pokretanja (npr. 20260811-193540); bez nje se uzima poslednji "
+             "prolaz nad najvecim skupom za dati domen",
+    )
+    parser.add_argument(
+        "--dataset",
+        default=None,
+        help="ime skupa podataka (npr. procurement_v1.0.0); ogranicava izbor prolaza",
+    )
     argumenti = parser.parse_args()
 
-    mere, ocene = ucitaj(PROJEKAT / "results" / "runs", argumenti.domain)
+    mere, ocene = ucitaj(
+        PROJEKAT / "results" / "runs",
+        argumenti.domain,
+        run=argumenti.run,
+        dataset=argumenti.dataset,
+    )
     izlaz = PROJEKAT / argumenti.out
     izlaz.mkdir(parents=True, exist_ok=True)
 
-    print(f"Figure iz {len(mere)} sistema:")
+    print(f"Figure iz {len(mere)} sistema (n={mere[next(iter(mere))]['metrics']['n']}):")
     f1_matrica_konfuzije(mere, izlaz)
     f2_tacnost_sa_intervalima(mere, izlaz)
     f3_f1_po_klasama(mere, izlaz)

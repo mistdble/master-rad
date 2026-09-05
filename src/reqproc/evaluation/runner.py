@@ -196,6 +196,10 @@ def run_experiment(
     manifest = {
         "run_id": run_id,
         "system": processor.name,
+        # Ablacija se upisuje izricito: bez nje manifest ablacionog prolaza
+        # izgleda isto kao manifest punog sistema, pa ih citaoci rezultata
+        # (npr. figure) ne mogu razlikovati.
+        "ablation": getattr(processor, "ablation", None),
         "created_at": datetime.now().isoformat(timespec="seconds"),
         "git_commit": git_commit(config.base_dir or Path.cwd()),
         "dataset": {"name": dataset_name, "version": dataset_version, "n": len(primeri)},
