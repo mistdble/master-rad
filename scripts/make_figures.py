@@ -405,17 +405,33 @@ def f7_tehno_ekonomska(izlaz: Path) -> None:
     sacuvaj(fig, izlaz, "f7-tehno-ekonomska.png")
 
 
-def f8_covek_naspram_sistema(mere: dict, izlaz: Path) -> None:
-    """Referentna tačka: čovek koji čita isti tekst bez pristupa podacima sistema."""
+def f8_covek_naspram_sistema(mere: dict, ocene: dict, izlaz: Path) -> None:
+    """Referentna tačka: čovek koji čita isti tekst bez pristupa podacima sistema.
+
+    Poređenje mora biti **upareno**. Čovek je obradio 25 zahteva, pa se i sistemi
+    mere na tih istih 25, a ne na celom skupu; inače se porede dve različite
+    grupe zahteva i razlika se delom pripisuje uzorku.
+    """
     putanja = PROJEKAT / "results" / "manual_timing.json"
     if not putanja.is_file():
         print("  (f8 preskocena — nema results/manual_timing.json)")
         return
-    covek = json.loads(putanja.read_text(encoding="utf-8"))["human_accuracy"]
+    rucno = json.loads(putanja.read_text(encoding="utf-8"))
+    covek = rucno["human_accuracy"]
+    uzorak = [z["request_id"] for z in rucno["records"]]
 
+    # cilj -> ime polja u oceni pojedinacnog zahteva
     ciljevi = [("category", "Kategorija"), ("priority", "Prioritet"), ("department", "Služba")]
+    ocena_polja = {"category": "category_correct", "priority": "priority_correct",
+                   "department": "department_correct"}
+
+    def na_uzorku(sistem: str, cilj: str) -> float:
+        po_zahtevu = {z["request_id"]: z["score"] for z in ocene[sistem]}
+        pogodjeni = [po_zahtevu[r][ocena_polja[cilj]] for r in uzorak if r in po_zahtevu]
+        return float(np.mean(pogodjeni)) if pogodjeni else float("nan")
+
     ucesnici = [("covek", "Čovek bez podataka\nsistema", "#898781")] + [
-        (s, NAZIV[s], BOJA[s]) for s in REDOSLED if s in mere
+        (s, NAZIV[s], BOJA[s]) for s in REDOSLED if s in mere and s in ocene
     ]
     x = np.arange(len(ciljevi))
     sirina = 0.2
@@ -423,7 +439,7 @@ def f8_covek_naspram_sistema(mere: dict, izlaz: Path) -> None:
     fig, ax = plt.subplots(figsize=(8.2, 4.0))
     for k, (kljuc, ime, boja) in enumerate(ucesnici):
         vrednosti = [
-            covek[c] if kljuc == "covek" else mere[kljuc]["metrics"][c]["accuracy"]
+            covek[c] if kljuc == "covek" else na_uzorku(kljuc, c)
             for c, _ in ciljevi
         ]
         pomeraj = (k - (len(ucesnici) - 1) / 2) * sirina
@@ -438,10 +454,10 @@ def f8_covek_naspram_sistema(mere: dict, izlaz: Path) -> None:
     ax.xaxis.grid(False)
     _bez_okvira(ax)
     ax.legend(frameon=False, ncols=4, loc="upper center", bbox_to_anchor=(0.5, -0.12), fontsize=8)
-    ax.set_title("Čovek naspram sistema na istom zadatku", fontsize=11, pad=12, loc="left")
+    ax.set_title("Čovek naspram sistema na istih 25 zahteva", fontsize=11, pad=12, loc="left")
     ax.text(0.0, -0.30,
-            "Čovek: 25 zahteva, bez uvida u šifarnik, zalihe i poslovna pravila — "
-            "isti uslovi kao Sistem B.",
+            "Upareno poređenje: svi mereni na istih 25 zahteva. Čovek je radio bez uvida u "
+            "šifarnik, zalihe i poslovna pravila — isti uslovi kao Sistem B.",
             transform=ax.transAxes, fontsize=7.5, color=PRIGUSENO)
     sacuvaj(fig, izlaz, "f8-covek-naspram-sistema.png")
 
@@ -602,7 +618,7 @@ def main() -> None:
     f5_risk_coverage(mere, izlaz)
     f6_vreme_obrade(ocene, izlaz)
     f7_tehno_ekonomska(izlaz)
-    f8_covek_naspram_sistema(mere, izlaz)
+    f8_covek_naspram_sistema(mere, ocene, izlaz)
     f9_poredjenje_modela(PROJEKAT / "results" / "runs", izlaz)
     f10_ablacija(PROJEKAT / "results" / "runs", izlaz)
     print(f"\nUpisano u {izlaz}")
