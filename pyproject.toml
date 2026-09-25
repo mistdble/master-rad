@@ -24,7 +24,7 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = ["pytest>=8.0"]
-ui = ["streamlit>=1.36"]   # Faza 13, opciono
+ui = ["streamlit>=1.50", "altair>=5"]   # Faza 13, opciono
 
 [tool.setuptools.packages.find]
 where = ["src"]

@@ -4,7 +4,8 @@ Prikaz nije deo eksperimenta, ali jeste ono što se pokazuje na odbrani — pa n
 sme da pukne pri demonstraciji. Testira se kroz `AppTest`, bez pretraživača.
 
 Koristi se rule-based sistem, koji ne zove jezički model, pa provera ne košta
-ništa i ostaje deterministička.
+ništa i ostaje deterministička. Stranice sa sačuvanim rezultatima čitaju samo
+`results/` i takođe ne zovu model.
 """
 
 from __future__ import annotations
@@ -38,7 +39,11 @@ def test_nudi_oba_domena_i_sva_tri_sistema(aplikacija):
     assert len(domeni) == 2
     assert any("Nabavka" in d for d in domeni)
     assert any("IT podrška" in d for d in domeni)
-    assert len(aplikacija.sidebar.segmented_control[0].options) == 3
+
+    at = AppTest.from_file(str(APP), default_timeout=120)
+    at.run()
+    at.sidebar.toggle[0].set_value(False).run()
+    assert len(at.sidebar.segmented_control[0].options) == 3
 
 
 def test_dugme_je_neaktivno_bez_teksta(aplikacija):
@@ -48,6 +53,7 @@ def test_dugme_je_neaktivno_bez_teksta(aplikacija):
 def _pokreni_baseline(tekst: str):
     at = AppTest.from_file(str(APP), default_timeout=120)
     at.run()
+    at.sidebar.toggle[0].set_value(False).run()
     at.sidebar.segmented_control[0].set_value("A — rule-based").run()
     at.text_area[0].set_value(tekst).run()
     at.button[0].click().run()
@@ -63,9 +69,9 @@ def test_obrada_zahteva_daje_odluku():
     oznake = {m.label: m.value for m in at.metric}
     # Prikaz pored odluke daje i trag izvršenja, pa se proverava da su četiri
     # odlučujuće mere prisutne, a ne da su jedine.
-    assert {"Kategorija", "Prioritet", "Služba", "Pouzdanost"} <= set(oznake)
-    assert oznake["Kategorija"] == "spare_part"
-    assert oznake["Prioritet"] in ("low", "medium", "high", "critical")
+    assert {"Vrsta zahteva", "Prioritet", "Služba", "Pouzdanost"} <= set(oznake)
+    assert oznake["Vrsta zahteva"] == "Rezervni deo"
+    assert oznake["Prioritet"] in ("Nizak", "Srednji", "Visok", "Kritičan")
     assert at.tabs, "obrazloženje mora biti prikazano"
 
 
@@ -84,4 +90,25 @@ def test_pokusaj_ubacivanja_uputstva_se_ne_izvrsava():
     )
     assert not at.exception, at.exception
     oznake = {m.label: m.value for m in at.metric}
-    assert oznake["Prioritet"] != "critical"
+    assert oznake["Prioritet"] != "Kritičan"
+
+
+def test_poredjenje_sva_tri_bez_kljuca_ne_puca(monkeypatch):
+    """Podrazumevani prikaz poredi sva tri sistema; bez ključa B i C prijave grešku, A radi."""
+    # Prazna vrednost, a ne brisanje: load_dotenv ne prepisuje postojecu promenljivu.
+    monkeypatch.setenv("OPENAI_API_KEY", "")
+    at = AppTest.from_file(str(APP), default_timeout=120)
+    at.run()
+    at.text_area[0].set_value("hitno!!! trebaju rukavice nitril vel 9, 5 pakovanja").run()
+    at.button[0].click().run()
+    assert not at.exception, at.exception
+
+
+@pytest.mark.parametrize("stranica", ["aplikacija/stranice/test_skup.py", "aplikacija/stranice/rezultati.py", "aplikacija/stranice/o_sistemu.py"])
+def test_ostale_stranice_se_prikazuju(stranica):
+    at = AppTest.from_file(str(APP), default_timeout=120)
+    at.run()
+    at.switch_page(stranica)
+    at.run()
+    assert not at.exception, at.exception
+    assert at.title

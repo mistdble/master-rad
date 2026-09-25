@@ -100,14 +100,20 @@ Prikazuje odluku i, što je važnije, **zašto** je doneta: koje je pravilo pobe
 šta su alati vratili, od čega je sastavljen skor pouzdanosti i zbog čega zahtev ide
 čoveku. Radi na oba domena i sa sva tri sistema. Sistem A ne traži API ključ.
 
-Za brz uvid bez pisanja sopstvenog teksta: padajući meni **„Primeri"** iznad polja za unos
-nudi gotove zahteve za oba domena (npr. „hitno!!! trebaju rukavice nitril vel 9" za nabavku,
-ili „Nemamo internet u pogonu L2, stalo je 25 ljudi" za IT podršku). Izaberi primer, izaberi
-sistem u bočnoj traci (C — agentski daje najbolje rezultate), klikni **„Obradi"**. Rezultat
-ima četiri kartice: **Obrazloženje** (izdvojeni podaci i dokazi iz teksta, otkud odluka za
-svako polje), **Alati** (šta je sistem proverio u referentnim podacima), **Provere** (nalazi
-validacije), **Trag izvršenja** (pozivi modela, tokeni, vreme). Sistem A radi bez ključa i bez
-poziva modela — dobar prvi test da se vidi da aplikacija uopšte radi.
+Aplikacija ima četiri stranice:
+
+- **Obrada zahteva** — obrada uživo. Padajući meni **„Primeri"** nudi gotove zahteve za oba
+  domena; podrazumevano se pokreću sva tri sistema jedan pored drugog, a ispod su detalji za
+  svaki, poređani redom kojim sistem radi: *pročitano iz teksta → nađeno u tabelama → odluka
+  (koje pravilo i zašto) → skor (komponente × težine) → provere → trag izvršenja*.
+- **Primeri iz test skupa** — sačuvani izlazi prijavljenog prolaza za svih 240 zahteva, uz
+  unapred poznat tačan odgovor. Ne poziva model, pa radi i bez mreže.
+- **Rezultati eksperimenta** — brojevi iz rada, čitani direktno iz `results/`.
+- **Kako sistem radi** — tok obrade, tri sistema, podešavanje domena i rečnik pojmova.
+
+Uz svaki prikazan podatak postoji objašnjenje: šta prikazuje, odakle dolazi i kako je
+izračunat. Sistem A radi bez ključa i bez poziva modela — dobar prvi test da se vidi da
+aplikacija uopšte radi.
 
 ### Ponavljanje eksperimenta
 
@@ -165,6 +171,7 @@ data/synthetic/     generisani dataset zahteva sa ground-truth oznakama
 src/reqproc/        jezgro sistema - domenski nezavisno
 scripts/            generisanje dataseta, pokretanje eksperimenata, figure, analize
 app.py              Streamlit prikaz za demonstraciju (nije deo eksperimenta)
+aplikacija/         stranice i objašnjenja Streamlit prikaza
 tests/              unit testovi determinističkih komponenti
 docs/               specifikacija, arhitektura, eksperimentalni dizajn, UML
 results/runs/       rezultati eksperimenata (verzionišu se - dokaz za rad)
