@@ -3,7 +3,7 @@
 Sistem interno koristi stabilne oznake na engleskom (``spare_part``,
 ``stock_below_min``, ``MISSING_FIELD``) jer ih koriste i pravila i evaluacija.
 Za čitaoca koji sistem vidi prvi put te oznake ne znače ništa, pa ih prikaz
-prevodi. Rečnik pripada samo prikazu — jezgro sistema ga ne vidi i ne zavisi
+prevodi. Rečnik pripada samo prikazu, jezgro sistema ga ne vidi i ne zavisi
 od njega. Za oznaku koje ovde nema prikazuje se sama oznaka.
 """
 
@@ -16,12 +16,12 @@ from typing import Any
 # ---------------------------------------------------------------------------
 
 VREDNOSTI: dict[str, str] = {
-    # nabavka — vrste zahteva
+    # nabavka, vrste zahteva
     "raw_material": "Sirovina",
     "consumable": "Potrošni materijal",
     "spare_part": "Rezervni deo",
     "service": "Usluga",
-    # IT podrška — vrste zahteva
+    # IT podrška, vrste zahteva
     "hardware_fault": "Kvar uređaja",
     "software_issue": "Problem sa programom",
     "access_request": "Zahtev za pristup",
@@ -31,12 +31,12 @@ VREDNOSTI: dict[str, str] = {
     "medium": "Srednji",
     "high": "Visok",
     "critical": "Kritičan",
-    # nabavka — službe
+    # nabavka, službe
     "procurement": "Nabavka",
     "warehouse": "Magacin",
     "maintenance": "Održavanje",
     "production": "Proizvodnja",
-    # IT podrška — službe
+    # IT podrška, službe
     "it_helpdesk": "IT pomoć (prva linija)",
     "field_support": "Tehničar na terenu",
     "network_ops": "Mrežne operacije",
@@ -135,7 +135,7 @@ ALATI: dict[str, str] = {
 
 NACIN_PRETRAGE = {
     "fuzzy": (
-        "približna pretraga — naziv iz teksta poredi se sa svim nazivima u tabeli "
+        "približna pretraga, naziv iz teksta poredi se sa svim nazivima u tabeli "
         "i uzima se najsličniji, ako sličnost pređe zadati prag; tako se nalazi "
         "i naziv napisan bez kvačica, u padežu ili sa greškom u kucanju"
     ),
@@ -152,7 +152,7 @@ OPERATORI = {"lt": "<", "lte": "≤", "gt": ">", "gte": "≥", "ne": "≠"}
 RAZLOZI_PROVERE: dict[str, str] = {
     "missing_required_fields": "Nedostaje obavezan podatak (npr. količina).",
     "unknown_category": "Vrsta zahteva nije određena.",
-    "rule_conflict": "Dva pravila se sukobljavaju — politika je dvosmislena.",
+    "rule_conflict": "Dva pravila se sukobljavaju, politika je dvosmislena.",
     "schema_invalid_after_retries": "Model ni posle ponovnog pokušaja nije vratio ispravan odgovor.",
     "injection_suspected": "U tekstu je prepoznata naredba upućena sistemu (moguć pokušaj prevare).",
     "tool_failure": "Tabela sa podacima nije bila dostupna.",
@@ -187,8 +187,8 @@ NALAZI: dict[str, str] = {
 }
 
 TEZINA_NALAZA = {
-    "error": "greška — zahtev obavezno ide na ljudsku proveru",
-    "warning": "upozorenje — samo po sebi ne mora da pošalje zahtev čoveku, osim ako ga politika ne navodi",
+    "error": "greška, zahtev obavezno ide na ljudsku proveru",
+    "warning": "upozorenje, samo po sebi ne mora da pošalje zahtev čoveku, osim ako ga politika ne navodi",
     "info": "informacija",
 }
 
@@ -259,7 +259,7 @@ OPIS_KORAKA: dict[str, str] = {
 
 SISTEMI: dict[str, dict[str, str]] = {
     "rule_based": {
-        "naslov": "A — pravila (bez modela)",
+        "naslov": "A: bez jezičkog modela",
         "ikona": ":material/rule:",
         "kratko": "Bez jezičkog modela.",
         "opis": (
@@ -269,7 +269,7 @@ SISTEMI: dict[str, dict[str, str]] = {
         ),
     },
     "direct_llm": {
-        "naslov": "B — model radi sve",
+        "naslov": "B: model radi sve",
         "ikona": ":material/psychology:",
         "kratko": "Jedan poziv modelu, bez tabela i pravila.",
         "opis": (
@@ -279,7 +279,7 @@ SISTEMI: dict[str, dict[str, str]] = {
         ),
     },
     "agentic": {
-        "naslov": "C — predloženi (agentski)",
+        "naslov": "C: predloženi sistem",
         "ikona": ":material/smart_toy:",
         "kratko": "Model čita, program proverava, pravila odlučuju.",
         "opis": (
@@ -292,9 +292,9 @@ SISTEMI: dict[str, dict[str, str]] = {
 
 # Nazivi u izboru sistema na stranici obrade (redosled je redosled prikaza).
 IZBOR_SISTEMA = {
-    "A — rule-based": "rule_based",
-    "B — direktan LLM": "direct_llm",
-    "C — agentski": "agentic",
+    "A, rule-based": "rule_based",
+    "B, direktan LLM": "direct_llm",
+    "C, agentski": "agentic",
 }
 
 DOMENI = {
@@ -325,7 +325,7 @@ def br(x: float, decimala: int = 2) -> str:
     """Broj sa decimalnim zarezom, kako se piše u radu (0,70 a ne 0.70).
 
     Zaokružuje se polovina naviše, kao u radu (0,7875 → 0,788; 31,25 → 31,3),
-    a ne na parno kao Pythonov format — inače bi se brojevi razišli sa radom.
+    a ne na parno kao Pythonov format, inače bi se brojevi razišli sa radom.
     """
     from decimal import ROUND_HALF_UP, Decimal
 

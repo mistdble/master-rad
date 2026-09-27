@@ -100,16 +100,16 @@ Prikazuje odluku i, što je važnije, **zašto** je doneta: koje je pravilo pobe
 šta su alati vratili, od čega je sastavljen skor pouzdanosti i zbog čega zahtev ide
 čoveku. Radi na oba domena i sa sva tri sistema. Sistem A ne traži API ključ.
 
-Aplikacija ima četiri stranice:
+Aplikacija ima tri kartice:
 
-- **Obrada zahteva** — obrada uživo. Padajući meni **„Primeri"** nudi gotove zahteve za oba
-  domena; podrazumevano se pokreću sva tri sistema jedan pored drugog, a ispod su detalji za
-  svaki, poređani redom kojim sistem radi: *pročitano iz teksta → nađeno u tabelama → odluka
-  (koje pravilo i zašto) → skor (komponente × težine) → provere → trag izvršenja*.
-- **Primeri iz test skupa** — sačuvani izlazi prijavljenog prolaza za svih 240 zahteva, uz
-  unapred poznat tačan odgovor. Ne poziva model, pa radi i bez mreže.
-- **Rezultati eksperimenta** — brojevi iz rada, čitani direktno iz `results/`.
-- **Kako sistem radi** — tok obrade, tri sistema, podešavanje domena i rečnik pojmova.
+- **Kako rade sistemi** — kratko uputstvo šta rade sistemi A, B i C i šta znači rezultat.
+- **Obrada zahteva** — pripremljeni primeri za tipične slučajeve (nizak prioritet uprkos reči
+  „hitno“, kritičan rezervni deo, sirovina, usluga, nepotpun zahtev, artikal koga nema u
+  šifarniku, pokušaj zloupotrebe, dva primera IT podrške) ili svoj tekst. Sva tri sistema se
+  pokreću jedan pored drugog, a ispod svakog rezultata je objašnjenje običnim rečima: šta je
+  pročitano, šta je nađeno u tabelama, koje pravilo je odlučilo i zašto zahtev ide ili ne ide
+  čoveku. Puni detalji obrade su u padajućem odeljku ispod.
+- **Rezultati testiranja** — brojevi iz rada, čitani direktno iz `results/`.
 
 Uz svaki prikazan podatak postoji objašnjenje: šta prikazuje, odakle dolazi i kako je
 izračunat. Sistem A radi bez ključa i bez poziva modela — dobar prvi test da se vidi da

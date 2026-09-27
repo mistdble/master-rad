@@ -1,31 +1,30 @@
 [theme]
-base = "light"
-primaryColor = "#0969DA"
-backgroundColor = "#FFFFFF"
-secondaryBackgroundColor = "#F6F8FA"
-textColor = "#1F2328"
-linkColor = "#0969DA"
-borderColor = "#D0D7DE"
+# Tamna tema u bojama prezentacije: bolje se vidi na projektoru od bele.
+base = "dark"
+primaryColor = "#3FB8AF"
+backgroundColor = "#0E2429"
+secondaryBackgroundColor = "#15333A"
+textColor = "#E6EEEF"
+linkColor = "#5FD0C6"
+borderColor = "#2B4B52"
 linkUnderline = false
 
-greenColor = "#1A7F37"
-redColor = "#CF222E"
-orangeColor = "#BF8700"
-blueColor = "#0969DA"
-violetColor = "#8250DF"
-grayColor = "#57606A"
+greenColor = "#4CC38A"
+redColor = "#F0616D"
+orangeColor = "#E0A04A"
+blueColor = "#58A6FF"
+violetColor = "#A48BFF"
+grayColor = "#8FA3A7"
 
-font = "Inter:https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+font = "Inter:https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
 codeFont = "'JetBrains Mono':https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&display=swap"
-baseFontSize = 15
-baseRadius = "10px"
+baseFontSize = 16
+baseRadius = "12px"
 buttonRadius = "10px"
 showWidgetBorder = true
-showSidebarBorder = true
 
 [theme.sidebar]
-backgroundColor = "#F6F8FA"
-secondaryBackgroundColor = "#EAEEF2"
-textColor = "#1F2328"
-borderColor = "#D0D7DE"
-primaryColor = "#0969DA"
+backgroundColor = "#0B1E22"
+secondaryBackgroundColor = "#15333A"
+textColor = "#E6EEEF"
+borderColor = "#2B4B52"

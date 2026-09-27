@@ -5,14 +5,12 @@ odluka sistema mnogo lakše razume kada se vidi **zašto** je doneta nego iz
 tabele brojeva: koje je pravilo pobedilo, šta su alati vratili, od čega je
 sastavljen skor pouzdanosti i zbog čega zahtev ide čoveku.
 
-Četiri stranice:
+Tri kartice:
 
-* **Obrada zahteva** — obrada uživo, jednim ili sa sva tri sistema;
-* **Primeri iz test skupa** — sačuvani rezultati eksperimenta za bilo koji od
-  240 zahteva, uz unapred poznat tačan odgovor (radi i bez mreže);
-* **Rezultati eksperimenta** — brojevi iz rada, čitani iz `results/`, uz
-  objašnjenje šta koji meri i kako je izračunat;
-* **Kako sistem radi** — tok obrade, tri sistema i rečnik pojmova.
+* **Kako rade sistemi** — kratko uputstvo šta rade sistemi A, B i C;
+* **Obrada zahteva** — pripremljeni primeri za tipične slučajeve (ili svoj tekst),
+  sva tri sistema jedan pored drugog i objašnjenje rezultata za svaki;
+* **Rezultati testiranja** — brojevi iz rada, čitani iz `results/`.
 
 Pokretanje:
     streamlit run app.py
@@ -39,36 +37,22 @@ try:
 except Exception:
     pass
 
-from aplikacija import recnik as R  # noqa: E402
-from aplikacija.stranice import o_sistemu, obrada, rezultati, test_skup  # noqa: E402
+from aplikacija import stil  # noqa: E402
+from aplikacija.stranice import obrada, rezultati, uvod  # noqa: E402
 
 st.set_page_config(
     page_title="Obrada tekstualnih zahteva",
     page_icon=":material/rule_settings:",
     layout="wide",
 )
-
-with st.sidebar:
-    st.selectbox(
-        "Domen",
-        list(R.DOMENI),
-        format_func=lambda x: R.DOMENI[x],
-        key="domen",
-        help=(
-            "Vrsta posla koju sistem obrađuje. Oba domena obrađuje isti programski kod; "
-            "razlikuje se samo podešavanje (YAML fajl u config/domains/)."
-        ),
-    )
+stil.primeni()
 
 stranica = st.navigation(
     [
-        st.Page(obrada.prikazi, title="Obrada zahteva", icon=":material/play_circle:", default=True, url_path="obrada"),
-        st.Page(test_skup.prikazi, title="Primeri iz test skupa", icon=":material/dataset:", url_path="test-skup"),
-        st.Page(rezultati.prikazi, title="Rezultati eksperimenta", icon=":material/bar_chart:", url_path="rezultati"),
-        st.Page(o_sistemu.prikazi, title="Kako sistem radi", icon=":material/schema:", url_path="kako-radi"),
-    ]
+        st.Page(uvod.prikazi, title="Kako rade sistemi", icon=":material/school:", default=True, url_path="uvod"),
+        st.Page(obrada.prikazi, title="Obrada zahteva", icon=":material/play_circle:", url_path="obrada"),
+        st.Page(rezultati.prikazi, title="Rezultati testiranja", icon=":material/bar_chart:", url_path="rezultati"),
+    ],
+    position="top",
 )
 stranica.run()
-
-with st.sidebar:
-    st.caption("Praktični deo master rada · v1.9.4")

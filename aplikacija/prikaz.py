@@ -52,7 +52,7 @@ def naslov_sa_objasnjenjem(naslov: str, sta: str, odakle: str, kako: str | None 
 
 
 def cinjenice(r: ProcessingResult) -> dict[str, Any]:
-    """Sve što pravila vide — isto sastavljanje kao u sistemu (nodes._cinjenice)."""
+    """Sve što pravila vide, isto sastavljanje kao u sistemu (nodes._cinjenice)."""
     return {**r.extraction.fields, "category": r.classification.category, **r.enrichment.data}
 
 
@@ -104,21 +104,21 @@ def _pomoc_za_odluku(naslov: str, odluka: Decision, sistem: str) -> str:
     izvor = R.IZVOR_ODLUKE.get(odluka.source, odluka.source)
     if odluka.source == "rule":
         return (
-            f"**{naslov}** — odredilo ga je pravilo **{odluka.matched_rule_id}** iz "
+            f"**{naslov}**: odredilo ga je pravilo **{odluka.matched_rule_id}** iz "
             "podešavanja domena (YAML). Pravila se proveravaju redom i pobeđuje prvo "
             "čiji su svi uslovi ispunjeni. Detalji su na kartici *3 · Odluka*."
         )
     if odluka.source == "default":
         return (
-            f"**{naslov}** — nijedno pravilo nije bilo primenljivo, pa je upotrebljena "
+            f"**{naslov}**: nijedno pravilo nije bilo primenljivo, pa je upotrebljena "
             "podrazumevana vrednost zapisana u podešavanju domena. Detalji su na kartici *3 · Odluka*."
         )
     if odluka.source == "llm":
         return (
-            f"**{naslov}** — odredio ga je jezički model, bez pravila firme i bez podataka "
+            f"**{naslov}**: odredio ga je jezički model, bez pravila firme i bez podataka "
             "iz tabela. Tako radi Sistem B."
         )
-    return f"**{naslov}** — izvor: {izvor}."
+    return f"**{naslov}**: izvor: {izvor}."
 
 
 def _poreklo_vrste(r: ProcessingResult) -> str:
@@ -140,7 +140,7 @@ def prikazi_odluku(r: ProcessingResult, domen: DomainConfig, tacno: dict | None 
         icon=":material/category:",
         border=True,
         help=(
-            f"**Vrsta zahteva** (`{r.classification.category}`) — u koju od "
+            f"**Vrsta zahteva** (`{r.classification.category}`), u koju od "
             f"dozvoljenih vrsta zahtev spada. Izvor: {izvor_vrste}. "
             "Od vrste zavisi koja pravila i koji obavezni podaci važe."
         ),
@@ -190,12 +190,12 @@ def prikazi_odluku(r: ProcessingResult, domen: DomainConfig, tacno: dict | None 
             title="Obrađuje se automatski",
         )
     objasnjenje(
-        "Da li predlog može da se izvrši bez čoveka, ili zahtev mora da pregleda čovek — i zašto.",
+        "Da li predlog može da se izvrši bez čoveka, ili zahtev mora da pregleda čovek, i zašto.",
         "Politika provere iz podešavanja domena (`review_policy`): spisak okidača i prag skora "
         f"({R.br(domen.review_policy.confidence_threshold)}).",
         "Zahtev ide čoveku ako je ispunjen bar jedan okidač ili je skor ispod praga. Okidači imaju "
         "prednost nad skorom: visok skor ne poništava npr. nedostajući podatak. Sistem slučaj ne "
-        "ispravlja sam — samo ga označava i navodi sve razloge.",
+        "ispravlja sam, samo ga označava i navodi sve razloge.",
         oznaka="Zašto ovakva odluka o proveri?",
         key=f"obj-provera-{r.system}-{id(r)}",
     )
@@ -207,7 +207,7 @@ def prikazi_odluku(r: ProcessingResult, domen: DomainConfig, tacno: dict | None 
             objasnjenje(
                 "Konkretan predlog šta treba uraditi. To je predlog, a ne izvršen nalog.",
                 f"Šablon teksta iz podešavanja domena (`next_action_templates`), izabran po pravilu službe "
-                f"koje je odlučilo — ovde `{kljuc}`.",
+                f"koje je odlučilo, ovde `{kljuc}`.",
                 "U šablon se upisuju izdvojeni podaci i podaci iz tabela. Znak „?“ znači da podatak "
                 "koji šablon pominje nije poznat za ovaj zahtev.",
                 key=f"obj-akcija-{r.system}-{id(r)}",
@@ -218,7 +218,7 @@ def prikazi_odluku(r: ProcessingResult, domen: DomainConfig, tacno: dict | None 
         st.error(r.clarification_request, icon=":material/help:", title="Traži se dopuna od podnosioca")
         st.caption(
             "Tekst dopune se sastavlja iz opisa polja koja nedostaju (iz podešavanja domena), "
-            "bez jezičkog modela — sistem ne izmišlja podatak koji nije napisan."
+            "bez jezičkog modela, sistem ne izmišlja podatak koji nije napisan."
         )
 
 
@@ -238,7 +238,7 @@ def _poredjenje_sa_tacnim(r: ProcessingResult, tacno: dict) -> None:
 
 
 def prikazi_sazetak(r: ProcessingResult, domen: DomainConfig, tacno: dict | None = None) -> None:
-    """Sažet prikaz za usku kolonu — poređenje tri sistema na prvi pogled."""
+    """Sažet prikaz za usku kolonu, poređenje tri sistema na prvi pogled."""
     prag = domen.review_policy.confidence_threshold
     st.metric(
         "Pouzdanost",
@@ -319,7 +319,7 @@ def prikazi_izdvajanje(r: ProcessingResult, domen: DomainConfig) -> None:
         "za koju mašinu, kako je hitnost napisana.",
         f"Iz teksta zahteva, izdvojeni {ko}. Spisak polja i njihov opis zadaju se u podešavanju domena (`fields`).",
         "Nema računanja. Kod jezičkog modela se uz svaku vrednost traži i doslovan citat iz teksta "
-        "i samoprocena sigurnosti (0–1). Polje „Hitnost napisana u tekstu“ nije prioritet — "
+        "i samoprocena sigurnosti (0–1). Polje „Hitnost napisana u tekstu“ nije prioritet, "
         "prioritet kasnije računaju pravila.",
         key=f"obj-izdv-{r.system}-{id(r)}",
     )
@@ -383,7 +383,7 @@ def prikazi_alate(r: ProcessingResult, domen: DomainConfig) -> None:
     )
     if not r.enrichment.tool_calls:
         st.info(
-            "Ovaj sistem ne pristupa tabelama. Sistem B odluku donosi samo iz teksta — "
+            "Ovaj sistem ne pristupa tabelama. Sistem B odluku donosi samo iz teksta, "
             "ne zna ni zalihe ni kritičnost mašine. To je jedna od dve glavne razlike prema Sistemu C.",
             icon=":material/block:",
         )
@@ -400,7 +400,7 @@ def prikazi_alate(r: ProcessingResult, domen: DomainConfig) -> None:
             opis = poziv.error or "tehnička greška"
         elif not poziv.matched:
             oznaka, boja, ikona = "Nije pronađeno", "orange", ":material/search_off:"
-            opis = "pokrenut, ali u tabeli nema odgovarajućeg zapisa — zato zahtev ide čoveku"
+            opis = "pokrenut, ali u tabeli nema odgovarajućeg zapisa, zato zahtev ide čoveku"
         else:
             oznaka, boja, ikona = "Pronađeno", "green", ":material/check_circle:"
             opis = "pronađen odgovarajući zapis"
@@ -439,7 +439,7 @@ def _prikazi_pravilo(naslov: str, odluka: Decision, skup: RuleSet, fakti: dict, 
         if odluka.source == "rule":
             pravilo = _pravilo(skup, odluka.matched_rule_id)
             st.markdown(f"Odlučilo je pravilo **{odluka.matched_rule_id}**" + (
-                f" — _{' '.join(pravilo.description.split())}_" if pravilo and pravilo.description else ""
+                f": _{' '.join(pravilo.description.split())}_" if pravilo and pravilo.description else ""
             ))
             if pravilo is not None:
                 redovi = [
@@ -483,11 +483,11 @@ def _prikazi_pravilo(naslov: str, odluka: Decision, skup: RuleSet, fakti: dict, 
                         )
                         break
             if redovi:
-                st.caption("Zašto nijedno pravilo nije primenljivo — za svako pravilo prvi uslov koji nije ispunjen:")
+                st.caption("Zašto nijedno pravilo nije primenljivo, za svako pravilo prvi uslov koji nije ispunjen:")
                 st.dataframe(pd.DataFrame(redovi), hide_index=True)
         elif odluka.source == "llm":
             st.markdown(
-                "Odredio ga je **jezički model**, samo na osnovu teksta — bez pravila firme i bez "
+                "Odredio ga je **jezički model**, samo na osnovu teksta, bez pravila firme i bez "
                 "podataka o zalihama i mašinama."
             )
         else:
@@ -504,7 +504,7 @@ def _prikazi_pravilo(naslov: str, odluka: Decision, skup: RuleSet, fakti: dict, 
 def prikazi_obrazlozenje(r: ProcessingResult, domen: DomainConfig) -> None:
     naslov_sa_objasnjenjem(
         "Odakle je odluka došla",
-        "Za svaku odluku — vrstu, prioritet i službu — ko ju je doneo i zašto.",
+        "Za svaku odluku, vrstu, prioritet i službu, ko ju je doneo i zašto.",
         "Kod sistema A i C iz zapisanih pravila firme u podešavanju domena (`priority_rules`, "
         "`routing_rules`); kod sistema B od jezičkog modela.",
         "Pravilo ima uslove („kada“) i ishod („onda“). Uslovi se porede sa podacima iz teksta i "
@@ -535,7 +535,7 @@ def prikazi_obrazlozenje(r: ProcessingResult, domen: DomainConfig) -> None:
 def prikazi_skor(r: ProcessingResult, domen: DomainConfig) -> None:
     prag = domen.review_policy.confidence_threshold
     naslov_sa_objasnjenjem(
-        "Skor pouzdanosti — kako je izračunat",
+        "Skor pouzdanosti, kako je izračunat",
         "Koliko je obrada bila uredna i proverljiva. Služi da se nesigurni slučajevi pošalju čoveku. "
         "Nije verovatnoća da je odluka tačna.",
         "Pet merljivih signala iz same obrade; njihove težine su zapisane u podešavanju domena (`confidence_weights`).",
@@ -594,7 +594,7 @@ def prikazi_skor(r: ProcessingResult, domen: DomainConfig) -> None:
     st.caption(
         "Važno: bezuslovni okidači (npr. nedostaje podatak, artikal nije nađen) šalju zahtev čoveku "
         "i kada je skor visok. U eksperimentu je 9 od 152 automatski obrađena zahteva imalo pogrešnu "
-        "odluku uz skor između 0,95 i 0,99 — skor ne otkriva sve greške."
+        "odluku uz skor između 0,95 i 0,99, skor ne otkriva sve greške."
     )
 
 
@@ -609,7 +609,7 @@ def prikazi_provere(r: ProcessingResult) -> None:
         key=f"obj-provere-{r.system}-{id(r)}",
     )
     if not r.validation.issues:
-        st.success("Nema nalaza — zahtev je kompletan i ispravan.", icon=":material/check_circle:")
+        st.success("Nema nalaza, zahtev je kompletan i ispravan.", icon=":material/check_circle:")
         return
     for nalaz in r.validation.issues:
         kod = nalaz.code.value
@@ -683,7 +683,7 @@ def prikazi_trag(r: ProcessingResult, trajanje_ms: float | None) -> None:
                 )
             },
         )
-        st.caption("Korake 3–7 radi običan program, bez veštačke inteligencije — zato traju delove milisekunde.")
+        st.caption("Korake 3–7 radi običan program, bez veštačke inteligencije, zato traju delove milisekunde.")
     elif r.system == "direct_llm":
         st.caption("Sistem B ima samo jedan korak: jedan poziv modelu.")
     elif r.system == "rule_based":

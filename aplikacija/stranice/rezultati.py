@@ -16,12 +16,13 @@ from reqproc.evaluation.metrics import mcnemar
 from .. import podaci as D
 from .. import prikaz as P
 from .. import recnik as R
+from .. import stil as S
 
 GLAVNI = D.GLAVNI_PROLAZ["industrial_procurement"]
 IT = D.GLAVNI_PROLAZ["it_support"]
 
-KRATKO = {"rule_based": "A — bez modela", "direct_llm": "B — model radi sve", "agentic": "C — predloženi"}
-BOJE = {"rule_based": "#8C959F", "direct_llm": "#BF8700", "agentic": "#0969DA"}
+KRATKO = {"rule_based": "A: bez modela", "direct_llm": "B: model radi sve", "agentic": "C: predloženi"}
+BOJE = {"rule_based": "#9AA9AD", "direct_llm": "#E0A04A", "agentic": "#3FB8AF"}
 
 
 def _m(prolaz: str, sistem: str) -> dict:
@@ -56,9 +57,9 @@ def _stubici(podaci: pd.DataFrame, *, ci: bool = False, visina: int = 220) -> No
     )
     slojevi = [stub]
     if ci:
-        slojevi.append(osnova.mark_rule(color="#1F2328", strokeWidth=2).encode(x="Od:Q", x2="Do:Q"))
+        slojevi.append(osnova.mark_rule(color="#E6EEEF", strokeWidth=2).encode(x="Od:Q", x2="Do:Q"))
     slojevi.append(
-        osnova.mark_text(align="left", dx=8, fontSize=14, fontWeight="bold", color="#1F2328").encode(
+        osnova.mark_text(align="left", dx=8, fontSize=14, fontWeight="bold", color="#E6EEEF").encode(
             x="Natpis_x:Q", text="Oznaka:N"
         )
     )
@@ -67,21 +68,35 @@ def _stubici(podaci: pd.DataFrame, *, ci: bool = False, visina: int = 220) -> No
         .properties(height=visina, padding={"left": 10, "right": 70, "top": 5, "bottom": 5})
         .configure(autosize=alt.AutoSizeParams(type="fit", contains="padding"))
     )
-    st.altair_chart(graf, use_container_width=True)
+    st.altair_chart(graf, width="stretch")
 
 
 # ---------------------------------------------------------------------------
 
 
 def prikazi() -> None:
-    st.title("Rezultati eksperimenta")
-    st.caption(
-        "Brojevi iz rada, čitani direktno iz fajlova koje je proizveo eksperiment (`results/`). "
-        "Uz svaki broj stoji šta meri, kako je izračunat i iz kog fajla dolazi."
+    S.hero(
+        "REZULTATI TESTIRANJA",
+        "Koliko su sistemi tačni",
+        "Brojevi iz rada, čitani direktno iz fajlova koje je proizveo eksperiment (results/). "
+        "Uz svaki broj stoji šta meri, kako je izračunat i iz kog fajla dolazi.",
     )
     if not D.postoji(f"{GLAVNI}-agentic"):
         st.error("Fajlovi sa rezultatima nisu pronađeni u `results/runs/`.", icon=":material/error:")
         return
+
+    pred_c = D.predvidjanja(f"{GLAVNI}-agentic")
+    auto_c = [r for r in pred_c if not r["prediction"]["requires_human_review"]]
+    kolone = st.columns(4)
+    kolone[0].html(S.kpi("Sistem C: tačna odluka", R.pct(_m(GLAVNI, "agentic")["metrics"]["end_to_end"]["decision_correct_rate"]),
+                         S.SISTEM_BOJA["agentic"], "predloženi sistem, 240 zahteva"))
+    kolone[1].html(S.kpi("Sistem A: tačna odluka", R.pct(_m(GLAVNI, "rule_based")["metrics"]["end_to_end"]["decision_correct_rate"]),
+                         S.SISTEM_BOJA["rule_based"], "bez jezičkog modela"))
+    kolone[2].html(S.kpi("Sistem B: tačna odluka", R.pct(_m(GLAVNI, "direct_llm")["metrics"]["end_to_end"]["decision_correct_rate"]),
+                         S.SISTEM_BOJA["direct_llm"], "model radi sve"))
+    kolone[3].html(S.kpi("C: obrađeno automatski", f"{len(auto_c)} od {len(pred_c)}", S.TEKST,
+                         f"ostalih {len(pred_c) - len(auto_c)} ide čoveku"))
+    st.write("")
 
     kartice = st.tabs(
         [
@@ -126,7 +141,7 @@ def glavni_rezultat() -> None:
         )
     _stubici(pd.DataFrame(redovi), ci=True)
     st.caption(
-        "Crna linija preko stubića je 95 % interval poverenja: opseg u kome bi se rezultat verovatno "
+        "Svetla linija preko stubića je 95 % interval poverenja: opseg u kome bi se rezultat verovatno "
         "našao na drugom, sličnom skupu zahteva. Intervali se ne preklapaju."
     )
 
@@ -209,7 +224,7 @@ def kapija() -> None:
         "Neotkrivene greške",
         len(los),
         border=True,
-        help="Pogrešna odluka koja je prošla automatski — cena automatizacije.",
+        help="Pogrešna odluka koja je prošla automatski, cena automatizacije.",
     )
     if los:
         skorovi = [r["score"]["confidence"] for r in los]
@@ -220,7 +235,7 @@ def kapija() -> None:
         )
     st.caption(
         "Pazite na imenioce: tačnost na automatski obrađenim računa se na njih, a ukupna tačna "
-        "odluka na svih 240 zahteva — ta dva procenta se ne porede direktno."
+        "odluka na svih 240 zahteva, ta dva procenta se ne porede direktno."
     )
     _definicije(
         [
@@ -234,18 +249,18 @@ def kapija() -> None:
 
 
 def ablacija() -> None:
-    st.markdown("#### Šta nosi razliku — rasklapanje sistema na delove (ablacija)")
+    st.markdown("#### Šta nosi razliku: rasklapanje sistema na delove (ablacija)")
     st.markdown(
         "Prigovor bi mogao da glasi: *B je lošiji samo zato što nema podatke.* Zato je Sistem C pokrenut "
         "u varijantama iz kojih je namerno izbačen po jedan deo, na istih 240 zahteva."
     )
     varijante = [
-        ("direct_llm", f"{GLAVNI}-direct_llm", "B — model radi sve", "model odlučuje, bez podataka i bez pravila", "#BF8700"),
-        ("agentic_no_rules", D.ABLACIJA["agentic_no_rules"], "C bez pravila", "tabele se pretražuju, ali prioritet i službu procenjuje model (podatke iz tabela ne dobija)", "#D4A72C"),
-        ("agentic_no_tools", D.ABLACIJA["agentic_no_tools"], "C bez podataka", "pravila odlučuju, ali bez pretrage tabela — samo nad onim što piše u tekstu", "#8C959F"),
-        ("agentic_no_rules_with_facts", D.ABLACIJA["agentic_no_rules_with_facts"], "C: podaci bez pravila", "model odlučuje, ali dobija iste činjenice iz tabela (zalihe, kritičnost)", "#54AEFF"),
-        ("agentic_no_reference_category", D.ABLACIJA["agentic_no_reference_category"], "C bez vrste iz šifarnika", "sve radi, samo se vrsta ne preuzima iz šifarnika", "#218BFF"),
-        ("agentic", f"{GLAVNI}-agentic", "C — ceo sistem", "podaci iz tabela + pravila", "#0969DA"),
+        ("direct_llm", f"{GLAVNI}-direct_llm", "B: model radi sve", "model odlučuje, bez podataka i bez pravila", "#E0A04A"),
+        ("agentic_no_rules", D.ABLACIJA["agentic_no_rules"], "C bez pravila", "tabele se pretražuju, ali prioritet i službu procenjuje model (podatke iz tabela ne dobija)", "#D9A560"),
+        ("agentic_no_tools", D.ABLACIJA["agentic_no_tools"], "C bez podataka", "pravila odlučuju, ali bez pretrage tabela, samo nad onim što piše u tekstu", "#9AA9AD"),
+        ("agentic_no_rules_with_facts", D.ABLACIJA["agentic_no_rules_with_facts"], "C: podaci bez pravila", "model odlučuje, ali dobija iste činjenice iz tabela (zalihe, kritičnost)", "#7DBFC1"),
+        ("agentic_no_reference_category", D.ABLACIJA["agentic_no_reference_category"], "C bez vrste iz šifarnika", "sve radi, samo se vrsta ne preuzima iz šifarnika", "#4FA7A3"),
+        ("agentic", f"{GLAVNI}-agentic", "C: ceo sistem", "podaci iz tabela + pravila", "#3FB8AF"),
     ]
     redovi, opisi = [], []
     for _, prolaz, ime, opis, boja in varijante:
@@ -257,13 +272,13 @@ def ablacija() -> None:
     _stubici(pd.DataFrame(redovi), visina=280)
     st.dataframe(pd.DataFrame(opisi), hide_index=True)
     st.success(
-        "Ni sami podaci ni sama pravila nisu dovoljni — tek zajedno daju rezultat.",
+        "Ni sami podaci ni sama pravila nisu dovoljni, tek zajedno daju rezultat.",
         icon=":material/lightbulb:",
     )
     st.warning(
         "Šta ovo ne dokazuje: u varijanti „podaci bez pravila“ modelu nisu saopštena cela pravila firme, "
         "nego samo činjenice, a ta varijanta ima i drugačiji oblik odgovora i dodatni poziv. Zato se razlike "
-        "prijavljuju samo opisno — ne kao tačan „udeo“ podataka i pravila.",
+        "prijavljuju samo opisno, ne kao tačan „udeo“ podataka i pravila.",
         icon=":material/info:",
     )
     _izvor("`results/runs/20260811-221149-agentic_no_*/metrics.json` i `20260811-222203-agentic_no_rules_with_facts/metrics.json`.")
@@ -328,10 +343,10 @@ def dodatne_provere() -> None:
         tab.append(
             {
                 "Sistem": KRATKO[s],
-                "Tačna odluka — gpt-5-mini": R.pct(mini["metrics"]["end_to_end"]["decision_correct_rate"]),
-                "Tačna odluka — gpt-5-nano": R.pct(nano["metrics"]["end_to_end"]["decision_correct_rate"]),
-                "Trošak po zahtevu — mini ($)": R.br(mini["efficiency"]["cost_usd_per_request"], 6),
-                "Trošak po zahtevu — nano ($)": R.br(nano["efficiency"]["cost_usd_per_request"], 6),
+                "Tačna odluka (gpt-5-mini)": R.pct(mini["metrics"]["end_to_end"]["decision_correct_rate"]),
+                "Tačna odluka (gpt-5-nano)": R.pct(nano["metrics"]["end_to_end"]["decision_correct_rate"]),
+                "Trošak po zahtevu, mini ($)": R.br(mini["efficiency"]["cost_usd_per_request"], 6),
+                "Trošak po zahtevu, nano ($)": R.br(nano["efficiency"]["cost_usd_per_request"], 6),
             }
         )
     st.dataframe(pd.DataFrame(tab), hide_index=True)
@@ -376,7 +391,7 @@ def vreme_i_trosak() -> None:
         help=f"Autor je sam ručno obradio {rucno['n']} zahteva iz test skupa i merio vreme, bez uvida u šifarnik i zalihe. Skromno merenje, jedan izvođač.",
     )
 
-    st.markdown("##### Model troška — ulazi")
+    st.markdown("##### Model troška, ulazi")
     oznake = {
         "model_cost_per_request": ("Trošak modela po zahtevu ($)", lambda x: R.br(x, 6)),
         "human_review_rate": ("Udeo zahteva na ljudskoj proveri", R.pct),
@@ -465,7 +480,7 @@ def pouzdanost() -> None:
     st.dataframe(pd.DataFrame(tab), hide_index=True)
     st.caption(
         "Značajnost znači da razlika na ovom skupu nije posledica slučaja. Ne dokazuje kako bi sistem radio u "
-        "stvarnoj firmi — za to bi trebali stvarni zahtevi."
+        "stvarnoj firmi, za to bi trebali stvarni zahtevi."
     )
     _izvor("računato iz `predictions.jsonl` funkcijom `mcnemar` iz `reqproc/evaluation/metrics.py` (tačan binomni test).")
 
@@ -482,7 +497,7 @@ def pouzdanost() -> None:
         drugi = _m(D.PONOVLJENI_PROLAZ, s)["metrics"]
         razlike = {ime: abs(prvi[k]["accuracy"] - drugi[k]["accuracy"]) for k, ime in ciljevi.items()}
         red = {"Sistem": KRATKO[s]}
-        red.update({f"Razlika — {k}": R.br(v, 3) for k, v in razlike.items()})
+        red.update({f"Razlika, {k}": R.br(v, 3) for k, v in razlike.items()})
         red["Najveća razlika"] = R.br(max(razlike.values()), 3)
         tab.append(red)
     st.dataframe(pd.DataFrame(tab), hide_index=True)
@@ -512,12 +527,12 @@ def pouzdanost() -> None:
         .encode(
             x=alt.X("Prag skora:Q"),
             y=alt.Y("Udeo:Q", scale=alt.Scale(domain=[0, 1]), axis=alt.Axis(format="%")),
-            color=alt.Color("Mera:N", scale=alt.Scale(range=["#8C959F", "#0969DA"]), legend=alt.Legend(orient="bottom", title=None, labelLimit=400)),
+            color=alt.Color("Mera:N", scale=alt.Scale(range=["#9AA9AD", "#3FB8AF"]), legend=alt.Legend(orient="bottom", title=None, labelLimit=400)),
             tooltip=["Prag skora", "Mera", alt.Tooltip("Udeo:Q", format=".1%")],
         )
         .properties(height=260)
     )
-    st.altair_chart(graf, use_container_width=True)
+    st.altair_chart(graf, width="stretch")
     st.caption(
         "Kako prag raste, automatski prolazi sve manje zahteva, a tačnost među njima raste tek malo. "
         "Skor zato služi kao dopuna okidačima, a ne kao pouzdana mera tačnosti."
