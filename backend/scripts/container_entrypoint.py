@@ -10,7 +10,7 @@ def read_secret(name):
     return Path(path).read_text(encoding='utf-8').strip() if path else ''
 
 
-def main():
+def configure_environment():
     password=read_secret('ARM_DB_PASSWORD_FILE')
     if not password:
         raise SystemExit('Database password secret is required')
@@ -25,6 +25,10 @@ def main():
         os.environ['OPENAI_API_KEY']=key
     if os.environ.get('ARM_PROCESSOR')=='openai' and not key:
         raise SystemExit('Explicit AI mode requires the OpenAI secret')
+
+
+def main():
+    configure_environment()
     if len(sys.argv)<2:
         raise SystemExit('Container command is required')
     os.execvp(sys.argv[1],sys.argv[1:])
