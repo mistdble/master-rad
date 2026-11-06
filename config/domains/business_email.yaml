@@ -1,0 +1,58 @@
+domain: business_email
+version: 1.0.0
+language: sr
+description: Poslovni mejlovi upućeni timu za podršku, prodaju i administraciju.
+max_input_chars: 4000
+enums:
+  categories: [support_request, sales_inquiry, billing_question, access_request, other]
+  priorities: [low, medium, high, critical]
+  departments: [customer_support, sales, finance, security, general]
+fields:
+  - {name: issue, type: string, required: true, description: Opis zahteva iz primljene poruke.}
+  - {name: affected_users, type: integer, required: false, min: 1, description: Izričito naveden broj pogođenih korisnika.}
+  - name: urgency_text
+    type: enum
+    values: [none, soon, urgent, immediate]
+    required: false
+    description: Hitnost izražena u poruci; nije poslovni prioritet.
+tools: []
+priority_rules:
+  default: medium
+  rules:
+    - {id: P-MANY, when: {affected_users: {gte: 10}}, then: high}
+    - {id: P-URGENT, when: {urgency_text: immediate}, then: high}
+routing_rules:
+  default: general
+  rules:
+    - {id: R-SUPPORT, when: {category: support_request}, then: customer_support}
+    - {id: R-SALES, when: {category: sales_inquiry}, then: sales}
+    - {id: R-BILLING, when: {category: billing_question}, then: finance}
+    - {id: R-ACCESS, when: {category: access_request}, then: security}
+review_policy:
+  confidence_threshold: 0.8
+  always_review_when: [missing_required_fields, unknown_category, rule_conflict, schema_invalid_after_retries, injection_suspected, validation_error]
+baseline:
+  category_keywords:
+    support_request: [problem, greska, error, ne radi, support, issue]
+    sales_inquiry: [ponuda, ponudu, quote, offer, cena, price]
+    billing_question: [racun, faktura, invoice, payment, uplata]
+    access_request: [pristup, nalog, lozinka, access, account, password]
+    other: [opste pitanje, general question]
+  keyword_fields:
+    urgency_text:
+      immediate: [odmah, stalo je, cannot work, outage]
+      urgent: [hitno, urgent]
+      soon: [uskoro, soon]
+  negation_words: [ne, nije, not, 'no']
+confidence_weights:
+  required_fields_present: 0.4
+  schema_valid_first_try: 0.2
+  no_rule_conflict: 0.2
+  llm_self_report: 0.2
+next_action_templates:
+  default: Proslediti timu {department} na proveru; odgovor odobrava operater.
+prompts:
+  extraction: config/prompts/extraction_v1.md
+  decision: config/prompts/decision_v1.md
+  reclassify: config/prompts/reclassify_v1.md
+  policy: config/prompts/policy_v1.md

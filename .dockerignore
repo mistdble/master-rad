@@ -1,0 +1,17 @@
+*
+!pyproject.toml
+!README.md
+!src/
+!src/**
+!config/
+!config/**
+!backend/
+!backend/**
+backend/.env*
+backend/.local-postgres/
+backend/.pytest*/
+backend/tests/
+backend/*.db*
+**/__pycache__/
+**/*.pyc
+**/*.key

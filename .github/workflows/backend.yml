@@ -1,0 +1,69 @@
+name: AI Request Manager backend
+on:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: ci_arm
+          POSTGRES_PASSWORD: synthetic-ci-password
+          POSTGRES_DB: ci_arm
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U ci_arm -d ci_arm"
+          --health-interval 5s --health-timeout 3s --health-retries 20
+    env:
+      PYTEST_DISABLE_PLUGIN_AUTOLOAD: '1'
+      ARM_TEST_DATABASE_URL: postgresql+psycopg://ci_arm:synthetic-ci-password@127.0.0.1:5432/ci_arm
+      OPENAI_API_KEY: ''
+    steps:
+      - uses: actions/checkout@v7
+        with: {fetch-depth: 0}
+      - uses: actions/setup-python@v7
+        with: {python-version: '3.12'}
+      - run: python -m pip install -c backend/constraints.txt -r backend/requirements-runtime.txt -e '.[ui]' 'streamlit==1.61.1' 'pytest==9.1.1'
+      - run: python -m pip check
+      - run: python -m pytest -q --junitxml=ci-core.xml
+      - run: python -m pytest -q --database=sqlite --junitxml=../ci-sqlite.xml
+        working-directory: backend
+      - run: python -m pytest -q --database=postgres --junitxml=../ci-postgres.xml
+        working-directory: backend
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: test-results
+          path: ci-*.xml
+          retention-days: 7
+  containers:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      COMPOSE_PROJECT_NAME: arm-ci-${{ github.run_id }}
+      ARM_HTTP_PORT: '18080'
+      ARM_PROCESSOR: rule_based
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with: {python-version: '3.12'}
+      - run: python backend/scripts/prepare_compose_secrets.py
+      - run: docker compose -f backend/compose.yaml config --quiet
+      - run: docker compose -f backend/compose.yaml up --build -d api worker
+      - run: python backend/scripts/smoke_compose.py
+      - run: docker compose -f backend/compose.yaml exec -T api python -m scripts.check_runtime_permissions
+      - run: docker compose -f backend/compose.yaml logs --no-color > compose-logs.txt
+        if: always()
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: container-logs
+          path: compose-logs.txt
+          retention-days: 3
+      - run: docker compose -f backend/compose.yaml down -v
+        if: always()

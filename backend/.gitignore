@@ -1,0 +1,8 @@
+*.db
+*.db-*
+.env
+.pytest_tmp/
+.pytest_diagnostic/
+.pytest_queue_sqlite/
+__pycache__/
+.local-postgres/
