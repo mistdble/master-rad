@@ -1,0 +1,88 @@
+x-build: &build
+  context: ..
+  dockerfile: backend/Dockerfile
+x-runtime: &runtime
+  ARM_DB_HOST: db
+  ARM_DB_PORT: '5432'
+  ARM_DB_NAME: ai_request_manager
+  ARM_DB_USER: arm_runtime
+  ARM_DB_PASSWORD_FILE: /run/secrets/runtime_password
+  ARM_PROCESSOR: ${ARM_PROCESSOR:-rule_based}
+  OPENAI_API_KEY_FILE: /run/secrets/openai_key
+
+services:
+  db:
+    image: postgres:18
+    environment:
+      POSTGRES_DB: postgres
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD_FILE: /run/secrets/admin_password
+      POSTGRES_INITDB_ARGS: --auth-host=scram-sha-256
+    secrets: [admin_password, migrator_password, runtime_password]
+    volumes:
+      - db-data:/var/lib/postgresql
+      - ./docker/initdb.sh:/docker-entrypoint-initdb.d/10-arm.sh:ro
+    healthcheck:
+      test: [CMD-SHELL, 'pg_isready -h 127.0.0.1 -U postgres -d postgres']
+      interval: 3s
+      timeout: 3s
+      retries: 30
+    restart: unless-stopped
+  migrate:
+    build: *build
+    image: ai-request-manager:phase3
+    environment:
+      <<: *runtime
+      ARM_DB_USER: arm_migrator
+      ARM_DB_PASSWORD_FILE: /run/secrets/migrator_password
+    secrets: [migrator_password, openai_key]
+    command: [python, -m, scripts.migrate_container]
+    depends_on:
+      db: {condition: service_healthy}
+  bootstrap:
+    build: *build
+    image: ai-request-manager:phase3
+    environment:
+      <<: *runtime
+      ARM_DB_USER: arm_migrator
+      ARM_DB_PASSWORD_FILE: /run/secrets/migrator_password
+      ARM_BOOTSTRAP_CREDENTIALS_FILE: /run/secrets/bootstrap_credentials
+    secrets: [migrator_password, bootstrap_credentials, openai_key]
+    volumes: [bootstrap-state:/app/backend/.local-postgres]
+    command: [python, -m, scripts.bootstrap_identity]
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+  api:
+    build: *build
+    image: ai-request-manager:phase3
+    environment: *runtime
+    secrets: [runtime_password, openai_key]
+    ports: ['127.0.0.1:${ARM_HTTP_PORT:-8000}:8000']
+    command: [python, -m, uvicorn, 'arm_api.main:create_app', --factory, --host, 0.0.0.0, --port, '8000']
+    depends_on:
+      bootstrap: {condition: service_completed_successfully}
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+  worker:
+    build: *build
+    image: ai-request-manager:phase3
+    environment: *runtime
+    secrets: [runtime_password, openai_key]
+    command: [python, -m, arm_api.worker]
+    depends_on:
+      bootstrap: {condition: service_completed_successfully}
+    restart: unless-stopped
+
+volumes:
+  db-data:
+  bootstrap-state:
+secrets:
+  admin_password: {file: ./.local-postgres/compose/admin-password.txt}
+  migrator_password: {file: ./.local-postgres/compose/migrator-password.txt}
+  runtime_password: {file: ./.local-postgres/compose/runtime-password.txt}
+  bootstrap_credentials: {file: ./.local-postgres/compose/bootstrap-credentials.json}
+  openai_key: {file: ./.local-postgres/compose/openai-key.txt}
